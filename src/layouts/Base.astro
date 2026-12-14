@@ -1,0 +1,60 @@
+---
+// Page layout shared with allcan.dev: language switch, canonical / hreflang links, optional extra head tags.
+// Pages are open to search engines (except the 404 page); src/pages/sitemap.xml.ts lists them.
+import "../styles/global.css";
+
+type Lang = "en" | "zh";
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  // The same page in the other language, for the EN | 中文 switch (omit on single-language pages).
+  other?: string;
+  // Keep this page out of search engines (the 404 page).
+  noindex?: boolean;
+}
+const { lang, title, description, other, noindex } = Astro.props;
+const site = "https://allcan.dev";
+---
+<!doctype html>
+<html lang={lang === "zh" ? "zh-CN" : "en"}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+{noindex && <meta name="robots" content="noindex">}
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<link rel="canonical" href={new URL(Astro.url.pathname, site).href}>
+<slot name="head" />
+{other && (
+  <>
+    <link rel="alternate" hreflang={lang === "zh" ? "zh-CN" : "en"} href={new URL(Astro.url.pathname, site).href}>
+    <link rel="alternate" hreflang={lang === "zh" ? "en" : "zh-CN"} href={new URL(other, site).href}>
+  </>
+)}
+</head>
+<body>
+<main class="wrap">
+  {other && (
+    <nav class="topbar" aria-label="Language">
+      <span class="lang-switch">
+        {lang === "en"
+          ? <><span aria-current="true">EN</span><span class="sep">|</span><a href={other} data-lang="zh" hreflang="zh-CN">中文</a></>
+          : <><a href={other} data-lang="en" hreflang="en">EN</a><span class="sep">|</span><span aria-current="true">中文</span></>}
+      </span>
+    </nav>
+  )}
+  <slot />
+</main>
+<script is:inline>
+  // Remember an explicit language choice so "/" sends the visitor here next time.
+  document.querySelectorAll("a[data-lang]").forEach(function (a) {
+    a.addEventListener("click", function () {
+      document.cookie = "lang=" + a.dataset.lang + "; path=/; max-age=31536000; samesite=lax";
+    });
+  });
+</script>
+</body>
+</html>

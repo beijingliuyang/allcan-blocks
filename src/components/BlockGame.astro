@@ -1,0 +1,701 @@
+---
+// 全能方块 / Allcan Blocks: drag pieces onto the grid; full rows and columns clear. Engine: src/lib/blocks/engine.js.
+// Board size is chosen on the page (5–12 × 5–12, default 8 × 8). Scoring: scoreMove() in the engine. The best
+// score is kept per network (IP) and board size on the server (/api/blocks-best), and also in localStorage;
+// the page shows the higher of the two.
+import Base from "../layouts/Base.astro";
+import AppHead from "./AppHead.astro";
+import InstallHint from "./InstallHint.astro";
+
+interface Props { lang: "zh" | "en" }
+const { lang } = Astro.props;
+const en = lang === "en";
+const t = en
+  ? {
+      title: "Allcan Blocks — allcan.dev", description: "Drag pieces onto the grid; fill a row or a column to clear it.",
+      back: "← Home", home: "/en/", other: "/zh/blocks/",
+      h1: "Allcan Blocks",
+      sub: "Drag the pieces onto the grid. Fill a whole row or column and it clears. The game ends when none of your pieces fit.",
+      rows: "Rows", cols: "Columns", newGame: "New game", again: "Play again", score: "Score", best: "Best", level: "Level", levels: { easy: "Easy", normal: "Normal", hard: "Hard" }, clearBest: "Clear best score", sound: "Sound on / off",
+      how: "How to play",
+      howText: [
+        "Drag a piece from the tray onto the grid; it shows green where it fits and red where it doesn't. Or tap a piece, then tap the cell for its top-left corner.",
+        "Any full row or column clears; several can clear at once.",
+        "When all three pieces are placed you get three new ones. Pieces can't be rotated.",
+        "Scoring: 1 point per cell placed. Clearing lines: 1 line 10, 2 at once 30, 3 at once 60, 4 at once 100 (scaled by line length on other grid sizes). Clearing again on your very next placement adds a combo bonus (+10, +20, …), and emptying the whole board adds 100.",
+        "Levels: Easy always deals three pieces that can all be placed (in some order). Normal makes sure at least one of them fits. Hard also makes sure at least one fits, but deals more big pieces. On every level, a new set of pieces never ends the game on arrival.",
+        "Sometimes one of the three is a hammer instead of a piece: drag it onto any filled cell (or tap it, then the cell) to knock that block out. Tools score nothing and don't break a combo.",
+        "Bombs: when the grid gets tight, you may be given a bomb (shown under the pieces; you can keep up to 5). Drag one onto the grid (or tap it, then a cell) to clear the 3 × 3 area around that cell.",
+        "Change the level or the grid size (5 to 12 each way) above; either starts a new game. The best score is kept for each level and size, and shared by everyone on the same network (for example your home Wi-Fi).",
+      ],
+    }
+  : {
+      title: "全能方块 — allcan.dev", description: "把方块拖到格子里，填满一行或一列就消除。",
+      back: "← 返回首页", home: "/zh/", other: "/en/blocks/",
+      h1: "全能方块",
+      sub: "把下面的方块拖到格子里，填满一整行或一整列就会消除。剩下的方块都放不下时，游戏结束。",
+      rows: "行数", cols: "列数", newGame: "新游戏", again: "再来一局", score: "得分", best: "最高分", level: "难度", levels: { easy: "简单", normal: "普通", hard: "困难" }, clearBest: "清除最高分", sound: "声音开 / 关",
+      how: "玩法",
+      howText: [
+        "把下方的方块拖到格子里：能放的位置显示绿色，放不下显示红色。也可以先点一下方块，再点它左上角要放的格子。",
+        "任何一行或一列填满就会消除，可以同时消除好几行、好几列。",
+        "三个方块都放完，会再给三个。方块不能旋转。",
+        "计分：每放一个格子得 1 分。消除：一次消 1 行 10 分、2 行 30 分、3 行 60 分、4 行 100 分（其他尺寸按行的长短折算）。紧接着的下一次放置又消除，再加连消奖励（+10、+20……）；把整个棋盘清空，再加 100 分。",
+        "难度：简单模式每次发的三个方块保证都能放下（按某种顺序）；普通模式保证至少有一个能放下；困难模式同样保证至少一个能放下，但大方块更多。任何难度下，新发的三个方块都不会一个都放不下。",
+        "有时三个里会有一把锤子代替方块：把它拖到任何有方块的格子上（或先点锤子再点格子），就能敲掉那一格。道具不得分，也不打断连消。",
+        "炸弹：局面吃紧时，系统可能会送你一个炸弹，显示在方块下面（最多存 5 个）。把炸弹拖到格子上（或先点炸弹再点格子），会清空那一格周围 3 × 3 的范围。",
+        "上方可以改难度和格子的行数、列数（各 5 到 12），改了就开始新的一局。每种难度和尺寸分别记录最高分；同一个网络（比如家里的 Wi-Fi）下的设备共用一个最高分。",
+      ],
+    };
+const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
+---
+<Base lang={lang} title={t.title} description={t.description} other={t.other}>
+  <Fragment slot="head">
+    <AppHead manifest={`/blocks/${lang}.webmanifest`} icon="/blocks/apple-touch-icon.png" title={t.h1} />
+  </Fragment>
+  <div class:list={["bb", { "bb-en": en }]}>
+    <p class="back"><a href={t.home}>{t.back}</a></p>
+    <header class="bb-head">
+      <h1>{t.h1}</h1>
+      <p class="sub">{t.sub}</p>
+    </header>
+
+    <div class="controls">
+      <label>{t.level} <select id="level">{(["easy", "normal", "hard"] as const).map((k) => <option value={k} selected={k === "normal"}>{t.levels[k]}</option>)}</select></label>
+      <label>{t.rows} <select id="rows">{sizes.map((n) => <option value={n} selected={n === 8}>{n}</option>)}</select></label>
+      <span class="times">×</span>
+      <label>{t.cols} <select id="cols">{sizes.map((n) => <option value={n} selected={n === 8}>{n}</option>)}</select></label>
+      <button type="button" id="new">{t.newGame}</button>
+    </div>
+    <div class="scorebar">
+      <div class="sc"><span>{t.score}</span><b id="score">0</b></div>
+      <div class="sc best">
+        <span>{t.best}</span>
+        <div class="best-row">
+          <b id="best">0</b>
+          <button type="button" id="clear-best" class="clear-best" aria-label={t.clearBest} title={t.clearBest}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="button" id="sound" class="sound-btn" aria-label={t.sound} title={t.sound} aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="stats" id="stats"></p>
+
+    <div class="stage" id="stage">
+      <div class="board" id="board" role="grid" aria-label={t.h1}></div>
+      <div class="pop" id="pop" aria-live="polite"></div>
+      <div class="fx" id="fx" aria-hidden="true"></div>
+      <div class="over" id="over" hidden>
+        <p id="over-text"></p>
+        <button type="button" id="again">{t.again}</button>
+      </div>
+    </div>
+    <div class="tray" id="tray"></div>
+
+    <InstallHint lang={lang} key="blocks" />
+
+    <details class="how">
+      <summary>{t.how}</summary>
+      <ul>{t.howText.map((p) => <li>{p}</li>)}</ul>
+    </details>
+  </div>
+  <div class="ghost" id="ghost" aria-hidden="true"></div>
+  <script type="application/json" id="bb-data" set:html={JSON.stringify({ lang })} />
+</Base>
+
+<script>
+  import { unlock, isMuted, setMuted, sPlace, sClear, sHammer, sBomb, sGift, sOver } from "../lib/blocks/sound.js";
+  import { newBoard, canPlace, place, dealFor, isGameOver, scoreMove, smash, filledCount, blast, bombArea, makeBomb, shouldGiveBomb } from "../lib/blocks/engine.js";
+
+  const EN = JSON.parse(document.getElementById("bb-data")!.textContent!).lang === "en";
+  const L = EN
+    ? {
+        stats: (lines: number, pieces: number) => `Lines cleared: ${lines} · Pieces placed: ${pieces}`,
+        over: (score: number, lines: number, record: boolean) => `No more room! Score ${score}${record ? " — a new best!" : ""} (${lines} line${lines === 1 ? "" : "s"} cleared).`,
+        confirmClear: (size: string) => `Clear the best score for ${size.replace("x", " × ")}? This resets it for every device on this network.`,
+        lineWord: (k: number) => `${k} line${k === 1 ? "" : "s"}`, combo: "combo", clean: "clean board",
+        piece: (i: number) => `Piece ${i + 1}`, hammer: "Hammer: knocks out one block", smashed: "hammer: 1 block knocked out",
+        bank: (n: number) => `Bombs ×${n}`, bankHint: "given when things get tight · max 5", bombEarned: "+1 bomb!",
+        bomb: "Bomb: clears a 3 × 3 area", blasted: (n: number) => `bomb: ${n} block${n === 1 ? "" : "s"} cleared`,
+      }
+    : {
+        stats: (lines: number, pieces: number) => `已消除 ${lines} 行/列 · 已放 ${pieces} 个方块`,
+        over: (score: number, lines: number, record: boolean) => `放不下了！本局得分 ${score}${record ? "，新纪录！" : ""}（消除了 ${lines} 行/列）。`,
+        confirmClear: (size: string) => `清除 ${size.replace("x", " × ")} 的最高分吗？同一网络下所有设备的这个纪录都会清零。`,
+        lineWord: (k: number) => `${k} 行`, combo: "连消", clean: "清空棋盘",
+        piece: (i: number) => `方块 ${i + 1}`, hammer: "锤子：敲掉一个格子", smashed: "锤子：敲掉 1 格",
+        bank: (n: number) => `炸弹 ×${n}`, bankHint: "危急时刻会送 · 最多 5 个", bombEarned: "获得 1 个炸弹！",
+        bomb: "炸弹：清空 3 × 3 范围", blasted: (n: number) => `炸弹：清掉 ${n} 格`,
+      };
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const boardEl = $("board"), trayEl = $("tray"), ghost = $("ghost"), stats = $("stats"), over = $("over");
+  const rowsSel = $("rows") as HTMLSelectElement, colsSel = $("cols") as HTMLSelectElement, levelSel = $("level") as HTMLSelectElement;
+  let level = "normal";
+  // Record id per board size and level; hard keeps the plain "8x8" id (earlier records were all fully random).
+  const recId = () => board.rows + "x" + board.cols + (level === "hard" ? "" : "-" + level);
+
+  type Piece = { shape: { id: string; cells: [number, number][]; w: number; h: number }; color: number; tool?: "hammer" | "bomb"; hammer?: boolean } | null;
+  let roundHadTool = false;
+  // Saved bombs live in a "bank" slot after the three candidates (index BANK).
+  const BANK = 3, BOMB = makeBomb();
+  let bombs = 0, steps = 0, sinceBomb = 99;
+  const cand = (i: number): Piece => (i === BANK ? (bombs > 0 ? (BOMB as Piece) : null) : pieces[i]);
+  const dealRound = (first = false) => {
+    const d = dealFor(board, level, Math.random, !first && roundHadTool);
+    roundHadTool = d.some((p: any) => p && p.tool);
+    return d;
+  };
+  let board = newBoard(8, 8), pieces: Piece[] = [], lines = 0, placed = 0, cellEls: HTMLElement[] = [];
+  let selected = -1, cell = 40, score = 0, streak = 0, best = 0;
+  const bestKey = () => "bb-best-" + recId();
+
+  // ---------- setup ----------
+  function start(rows: number, cols: number) {
+    board = newBoard(rows, cols);
+    lines = 0; placed = 0; selected = -1; score = 0; streak = 0; bombs = 0; steps = 0; sinceBomb = 99;
+    over.hidden = true;
+    boardEl.style.setProperty("--cols", String(cols));
+    boardEl.style.setProperty("--rows", String(rows));
+    boardEl.innerHTML = "";
+    cellEls = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const d = document.createElement("div");
+      d.className = "cell"; d.dataset.r = String(r); d.dataset.c = String(c);
+      boardEl.appendChild(d); cellEls.push(d);
+    }
+    try { localStorage.setItem("bb-size", rows + "x" + cols); localStorage.setItem("bb-level", level); best = Number(localStorage.getItem(bestKey()) || 0); } catch { best = 0; }
+    loadServerBest(recId());
+    history.replaceState(null, "", "?size=" + rows + "x" + cols + "&level=" + level);
+    resize();
+    pieces = dealRound(true);
+    render();
+  }
+
+  function resize() {
+    const wrap = (document.querySelector(".bb") as HTMLElement).getBoundingClientRect().width - 12;
+    cell = Math.max(22, Math.min(48, Math.floor(Math.min(wrap, 480) / board.cols)));
+    document.documentElement.style.setProperty("--bb-cell", cell + "px");
+  }
+  window.addEventListener("resize", () => { resize(); });
+
+  function render() {
+    board.cells.forEach((v, k) => { cellEls[k].className = "cell" + (v ? " c" + v : ""); });
+    trayEl.innerHTML = "";
+    pieces.forEach((p, i) => {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "slot" + (i === selected ? " selected" : "") + (p ? "" : " empty");
+      slot.dataset.i = String(i);
+      const toolName = p && p.tool ? (p.tool === "bomb" ? L.bomb : L.hammer) : "";
+      slot.setAttribute("aria-label", toolName || L.piece(i));
+      if (toolName) { slot.classList.add("tool-slot", p!.tool + "-slot"); slot.title = toolName; }
+      if (p) {
+        slot.appendChild(miniPiece(p, "mini"));
+        slot.classList.toggle("nofit", !fitsSomewhere(p));
+      } else slot.disabled = true;
+      trayEl.appendChild(slot);
+    });
+    const bank = document.createElement("button");
+    bank.type = "button";
+    bank.className = "slot bank" + (selected === BANK ? " selected" : "") + (bombs ? "" : " none");
+    bank.dataset.i = String(BANK);
+    bank.disabled = bombs === 0;
+    bank.setAttribute("aria-label", L.bank(bombs) + " — " + L.bomb);
+    bank.title = L.bomb;
+    bank.innerHTML = `<span class="bank-icon">${BOMB_SVG}</span><b>${L.bank(bombs)}</b><span class="bank-hint">${L.bankHint}</span>`;
+    trayEl.appendChild(bank);
+    stats.textContent = L.stats(lines, placed);
+    $("score").textContent = String(score);
+    $("best").textContent = String(Math.max(best, score));
+  }
+  const fitsSomewhere = (p: NonNullable<Piece>) => {
+    if (p.tool) return filledCount(board) > 0;
+    for (let r = 0; r + p.shape.h <= board.rows; r++) for (let c = 0; c + p.shape.w <= board.cols; c++) if (canPlace(board, p.shape, r, c)) return true;
+    return false;
+  };
+
+  const HAMMER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-35 12 12)"><rect x="10.6" y="8" width="2.8" height="14" rx="1.2" fill="#9a6a3e"/><rect x="4.5" y="2.5" width="15" height="6.5" rx="1.6" fill="#a7b0ba"/><rect x="4.5" y="2.5" width="15" height="2" rx="1" fill="#d5dbe0"/></g></svg>';
+  const BOMB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14" r="7.5" fill="#2c2c33"/><circle cx="8" cy="11.5" r="2.2" fill="#fff" opacity=".22"/><rect x="13.2" y="4.6" width="4" height="3.6" rx="1" transform="rotate(40 15.2 6.4)" fill="#55555f"/><path d="M17 4.5c1-1.8 2.6-2 3.6-1.2" fill="none" stroke="#c9a46a" stroke-width="1.4" stroke-linecap="round"/><circle cx="21" cy="3" r="1.7" fill="#f6b23b"/><circle cx="21" cy="3" r=".8" fill="#fff3c4"/></svg>';
+  function miniPiece(p: NonNullable<Piece>, cls: string) {
+    const g = document.createElement("div");
+    if (p.tool) { g.className = "tool-icon " + cls; g.innerHTML = p.tool === "bomb" ? BOMB_SVG : HAMMER_SVG; return g; }
+    g.className = "piece " + cls;
+    g.style.setProperty("--pw", String(p.shape.w)); g.style.setProperty("--ph", String(p.shape.h));
+    for (const [y, x] of p.shape.cells) {
+      const b = document.createElement("div");
+      b.className = "blk c" + p.color;
+      b.style.gridRow = String(y + 1); b.style.gridColumn = String(x + 1);
+      g.appendChild(b);
+    }
+    return g;
+  }
+
+  // ---------- preview and placing ----------
+  function clearPreview() {
+    for (const e of cellEls) { e.classList.remove("pv-ok", "pv-bad", "pv-hit", "pv-area", "pv-line"); e.style.removeProperty("--lc"); }
+  }
+  // piece colours, matching the .c1 … .c7 classes
+  const HEX = ["", "#d1603d", "#e0a43a", "#6aa84f", "#3b8fb0", "#7a5cc0", "#c24f86", "#3f9c8f"];
+  function preview(i: number, r: number, c: number) {
+    clearPreview();
+    const p = cand(i); if (!p) return false;
+    if (p.tool === "bomb") {
+      if (r < 0 || c < 0 || r >= board.rows || c >= board.cols) return false;
+      let any = false;
+      for (const [y, x] of bombArea(board, r, c)) {
+        const k = y * board.cols + x;
+        cellEls[k].classList.add(board.cells[k] ? "pv-hit" : "pv-area");
+        if (board.cells[k]) any = true;
+      }
+      return any;
+    }
+    if (p.hammer) {
+      const hit = r >= 0 && c >= 0 && r < board.rows && c < board.cols && !!board.cells[r * board.cols + c];
+      if (hit) cellEls[r * board.cols + c].classList.add("pv-hit");
+      return hit;
+    }
+    const ok = canPlace(board, p.shape, r, c);
+    if (ok) {
+      // which rows / columns this placement would clear: try it on a copy and light those lines up in the piece's colour
+      const copy = { rows: board.rows, cols: board.cols, cells: new Uint8Array(board.cells) };
+      const { cleared } = place(copy, p.shape, r, c, p.color);
+      const line = new Set<number>();
+      for (const y of cleared.rows) for (let x = 0; x < board.cols; x++) line.add(y * board.cols + x);
+      for (const x of cleared.cols) for (let y = 0; y < board.rows; y++) line.add(y * board.cols + x);
+      line.forEach((k) => { cellEls[k].classList.add("pv-line"); cellEls[k].style.setProperty("--lc", HEX[p.color] || "#fff"); });
+    }
+    for (const [dy, dx] of p.shape.cells) {
+      const y = r + dy, x = c + dx;
+      if (y >= 0 && x >= 0 && y < board.rows && x < board.cols) cellEls[y * board.cols + x].classList.add(ok ? "pv-ok" : "pv-bad");
+    }
+    return ok;
+  }
+
+  // ---------- effects (drawn on a layer over the board; the board itself is already updated) ----------
+  const fxEl = $("fx");
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function cellBox(k: number) {
+    const s = $("stage").getBoundingClientRect(), b = cellEls[k].getBoundingClientRect();
+    return { x: b.left - s.left, y: b.top - s.top, w: b.width };
+  }
+  function fxDiv(cls: string, x: number, y: number, w: number, h: number, ms: number) {
+    const d = document.createElement("div");
+    d.className = cls;
+    d.style.left = x + "px"; d.style.top = y + "px"; d.style.width = w + "px"; d.style.height = h + "px";
+    fxEl.appendChild(d);
+    setTimeout(() => d.remove(), ms);
+    return d;
+  }
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
+  // Hammer: the block cracks, then breaks into shards that fly out and fall away.
+  function shatterFx(k: number, color: number) {
+    if (calm()) return;
+    const { x, y, w } = cellBox(k);
+    const block = fxDiv("fx-block c" + color, x, y, w, w, 160);
+    block.innerHTML = '<svg viewBox="0 0 10 10" preserveAspectRatio="none"><path d="M5 0 L4.2 3.6 L6.3 5 L3.4 7.2 L4.6 10 M4.2 3.6 L1 2.6 M6.3 5 L10 4.1 M3.4 7.2 L0 7.8" fill="none" stroke="rgba(0,0,0,.55)" stroke-width=".45"/></svg>';
+    setTimeout(() => {
+      for (let i = 0; i < 10; i++) {
+        const sz = w * rnd(0.18, 0.36);
+        const sh = fxDiv("fx-shard c" + color, x + rnd(0, w - sz), y + rnd(0, w - sz), sz, sz, 700);
+        sh.style.setProperty("--dx", rnd(-1.3, 1.3) * w + "px");
+        sh.style.setProperty("--dy", rnd(-1.1, -0.3) * w + "px");
+        sh.style.setProperty("--fall", rnd(1.2, 2.2) * w + "px");
+        sh.style.setProperty("--rot", rnd(-260, 260) + "deg");
+        sh.style.clipPath = `polygon(${rnd(0, 40)}% 0, 100% ${rnd(0, 40)}%, ${rnd(60, 100)}% 100%, 0 ${rnd(50, 100)}%)`;
+      }
+      fxDiv("fx-dust", x - w * 0.2, y - w * 0.2, w * 1.4, w * 1.4, 450);
+    }, 120);
+    $("board").classList.remove("thud"); void $("board").offsetWidth; $("board").classList.add("thud");
+  }
+
+  // Bomb: a flash and a shock ring at the centre, flames over the 3×3, the blocks there glow, char and crumble,
+  // embers rise, and the board shakes.
+  function burnFx(r: number, c: number, hit: number[], colors: number[]) {
+    if (calm()) return;
+    const centre = cellBox(r * board.cols + c);
+    const w = centre.w, cx = centre.x + w / 2, cy = centre.y + w / 2;
+    fxDiv("fx-flash", cx - w * 2, cy - w * 2, w * 4, w * 4, 500);
+    fxDiv("fx-ring", cx - w * 0.5, cy - w * 0.5, w, w, 600);
+    for (const [y, x] of bombArea(board, r, c)) {
+      const b = cellBox(y * board.cols + x);
+      const f = fxDiv("fx-fire", b.x, b.y - b.w * 0.35, b.w, b.w * 1.35, 760);
+      f.style.animationDelay = rnd(0, 90) + "ms";
+    }
+    hit.forEach((k, j) => {
+      const b = cellBox(k);
+      fxDiv("fx-burn c" + colors[j], b.x, b.y, b.w, b.w, 720);
+      for (let e = 0; e < 3; e++) {
+        const em = fxDiv("fx-ember", b.x + rnd(0.2, 0.8) * b.w, b.y + rnd(0.2, 0.8) * b.w, 4, 4, 1100);
+        em.style.setProperty("--dx", rnd(-0.6, 0.6) * b.w + "px");
+        em.style.setProperty("--dy", -rnd(1.2, 2.6) * b.w + "px");
+        em.style.animationDelay = rnd(120, 360) + "ms";
+      }
+    });
+    $("board").classList.remove("shake"); void $("board").offsetWidth; $("board").classList.add("shake");
+  }
+
+  function doPlace(i: number, r: number, c: number) {
+    const p = cand(i);
+    if (p && p.tool === "bomb") {
+      if (r < 0 || c < 0 || r >= board.rows || c >= board.cols) return false;
+      const hit = bombArea(board, r, c).map(([y, x]) => y * board.cols + x).filter((k) => board.cells[k]);
+      const colors = hit.map((k) => board.cells[k]);
+      const n = blast(board, r, c);
+      if (!n) return false;
+      if (i === BANK) bombs--; else pieces[i] = null;
+      selected = -1;
+      clearPreview();
+      showTool(L.blasted(n));
+      sBomb();
+      render();
+      burnFx(r, c, hit, colors);
+      setTimeout(afterPlace, 450);
+      return true;
+    }
+    if (p && p.hammer) {
+      const color = board.cells[r * board.cols + c];
+      if (!smash(board, r, c)) return false;
+      pieces[i] = null; selected = -1;
+      clearPreview();
+      showTool(L.smashed);
+      sHammer();
+      render();
+      shatterFx(r * board.cols + c, color);
+      setTimeout(afterPlace, 320);
+      return true;
+    }
+    if (!p || !canPlace(board, p.shape, r, c)) return false;
+    const res = place(board, p.shape, r, c, p.color);
+    const s = scoreMove(board, res, streak);
+    streak = s.streak; score += s.points;
+    showPoints(s);
+    sPlace();
+    if (s.k) sClear(s.k, s.streak);
+
+    placed++;
+    pieces[i] = null; selected = -1;
+    const n = res.cleared.rows.length + res.cleared.cols.length;
+    lines += n;
+    clearPreview();
+    if (n) {
+      // flash the cleared lines (the board is already updated underneath)
+      const flash = new Set<number>();
+      for (const y of res.cleared.rows) for (let x = 0; x < board.cols; x++) flash.add(y * board.cols + x);
+      for (const x of res.cleared.cols) for (let y = 0; y < board.rows; y++) flash.add(y * board.cols + x);
+      render();
+      flash.forEach((k) => { cellEls[k].classList.add("flash", "c" + p.color); });
+      setTimeout(() => { flash.forEach((k) => cellEls[k].classList.remove("flash", "c" + p.color)); afterPlace(); }, 260);
+    } else { render(); afterPlace(); }
+    return true;
+  }
+  function afterPlace() {
+    steps++; sinceBomb++;
+    // a tool with nothing left to hit (the board was just cleared) goes away
+    if (filledCount(board) === 0) pieces = pieces.map((p) => (p && p.tool ? null : p));
+    if (pieces.every((p) => !p)) pieces = dealRound();
+    // the bomb model (engine.js) decides whether this is a moment to hand the player a bomb
+    if (shouldGiveBomb(board, pieces, { steps, score, bombs, level, sinceBomb })) {
+      bombs++; sinceBomb = 0;
+      const pop = $("pop");
+      pop.textContent = L.bombEarned; pop.className = "pop show big";
+      setTimeout(sGift, 250);
+      clearTimeout(popTimer); popTimer = window.setTimeout(() => { pop.className = "pop"; }, 1400);
+    }
+    render();
+    if (isGameOver(board, pieces, bombs)) {
+      const record = score > best;
+      setTimeout(() => sOver(record), 350);
+      if (record) { best = score; try { localStorage.setItem(bestKey(), String(best)); } catch {} saveServerBest(recId(), best); }
+      $("over-text").textContent = L.over(score, lines, record);
+      over.hidden = false;
+      render();
+    }
+  }
+
+  // Best score per network: the server keeps one per IP and board size; take the higher of it and this browser's.
+  function loadServerBest(size: string) {
+    fetch("/api/blocks-best?size=" + size).then((r) => r.json()).then((d) => {
+      if (size !== recId()) return;                                // the size or level changed meanwhile
+      const server = Number(d.best || 0);
+      if (best > server) saveServerBest(size, best);              // this browser had a higher record: share it
+      else if (server > best) { best = server; render(); }
+    }).catch(() => {});
+  }
+  // Clear the best score for the current size: this browser and this network (server).
+  $("clear-best").addEventListener("click", () => {
+    const size = recId();
+    if (!confirm(L.confirmClear(board.rows + "x" + board.cols))) return;
+    best = 0;
+    try { localStorage.removeItem(bestKey()); } catch {}
+    fetch("/api/blocks-best", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ size, reset: true }) }).catch(() => {});
+    render();
+    $("best").textContent = String(score);   // render shows max(best, current score)
+  });
+
+  function saveServerBest(size: string, value: number) {
+    fetch("/api/blocks-best", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ size, score: value }) })
+      .then((r) => r.json()).then((d) => {
+        const server = Number(d.best || 0);
+        if (size === recId() && server > best) { best = server; render(); }
+      }).catch(() => {});
+  }
+
+  // Floating "+N" above the board, with the breakdown when lines were cleared.
+  let popTimer: number | undefined;
+  function showPoints(s: any) {
+    const pop = $("pop");
+    const parts = [`<b>+${s.points}</b>`];
+    if (s.k) parts.push(`${L.lineWord(s.k)} +${s.lines}`);
+    if (s.combo) parts.push(`${L.combo} ×${s.streak} +${s.combo}`);
+    if (s.clean) parts.push(`${L.clean} +${s.clean}`);
+    pop.innerHTML = parts.join(" · ");
+    pop.className = "pop show" + (s.k ? " big" : "");
+    clearTimeout(popTimer);
+    popTimer = window.setTimeout(() => { pop.className = "pop"; }, s.k ? 1400 : 700);
+  }
+
+  function showTool(text: string) {
+    const pop = $("pop");
+    pop.textContent = text;
+    pop.className = "pop show";
+    clearTimeout(popTimer);
+    popTimer = window.setTimeout(() => { pop.className = "pop"; }, 800);
+  }
+
+  // Which board cell is the piece's top-left on, given the ghost's top-left corner in page pixels?
+  function anchorAt(left: number, top: number) {
+    const b = boardEl.getBoundingClientRect();
+    return [Math.round((top - b.top) / cell), Math.round((left - b.left) / cell)];
+  }
+
+  // ---------- dragging from the tray ----------
+  let drag: { i: number; sx: number; sy: number; dx: number; dy: number; moved: boolean; lift: number } | null = null;
+  trayEl.addEventListener("pointerdown", (e) => {
+    const slot = (e.target as HTMLElement).closest(".slot") as HTMLButtonElement | null;
+    if (!slot || slot.disabled || !over.hidden) return;
+    const i = Number(slot.dataset.i), p = cand(i); if (!p) return;
+    e.preventDefault();
+    const lift = e.pointerType === "touch" ? cell * 1.6 : 0;   // keep the piece above the finger
+    drag = { i, sx: e.clientX, sy: e.clientY, dx: (p.shape.w * cell) / 2, dy: (p.shape.h * cell) / 2 + lift, moved: false, lift };
+    try { slot.setPointerCapture(e.pointerId); } catch {}
+  });
+  trayEl.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      ghost.innerHTML = ""; ghost.appendChild(miniPiece(cand(drag.i)!, "full"));
+      ghost.style.display = "block";
+      (trayEl.children[drag.i] as HTMLElement).classList.add("lifted");
+    }
+    const left = e.clientX - drag.dx, top = e.clientY - drag.dy;
+    ghost.style.transform = `translate(${left}px, ${top}px)`;
+    const [r, c] = anchorAt(left, top);
+    preview(drag.i, r, c);
+  });
+  const endDrag = (e: PointerEvent) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    ghost.style.display = "none";
+    (trayEl.children[d.i] as HTMLElement | undefined)?.classList.remove("lifted");
+    if (!d.moved) { selected = selected === d.i ? -1 : d.i; render(); return; }   // a tap selects
+    const [r, c] = anchorAt(e.clientX - d.dx, e.clientY - d.dy);
+    if (!doPlace(d.i, r, c)) clearPreview();
+  };
+  trayEl.addEventListener("pointerup", endDrag);
+  trayEl.addEventListener("pointercancel", () => { drag = null; ghost.style.display = "none"; clearPreview(); render(); });
+
+  // ---------- tap mode: select a piece, then tap its top-left cell ----------
+  boardEl.addEventListener("pointermove", (e) => {
+    if (selected < 0 || drag) return;
+    const el = (e.target as HTMLElement).closest(".cell") as HTMLElement | null;
+    if (el) preview(selected, Number(el.dataset.r), Number(el.dataset.c));
+  });
+  boardEl.addEventListener("pointerleave", () => { if (selected >= 0) clearPreview(); });
+  boardEl.addEventListener("click", (e) => {
+    if (selected < 0) return;
+    const el = (e.target as HTMLElement).closest(".cell") as HTMLElement | null;
+    if (el && !doPlace(selected, Number(el.dataset.r), Number(el.dataset.c))) preview(selected, Number(el.dataset.r), Number(el.dataset.c));
+  });
+
+  // ---------- sound ----------
+  // the audio context can only start from a user gesture
+  document.addEventListener("pointerdown", () => { if (!isMuted()) unlock(); }, { capture: true });
+  const soundBtn = $("sound");
+  const showSound = () => { soundBtn.classList.toggle("muted", isMuted()); soundBtn.setAttribute("aria-pressed", String(!isMuted())); };
+  soundBtn.addEventListener("click", () => { setMuted(!isMuted()); if (!isMuted()) { unlock(); sPlace(); } showSound(); });
+  showSound();
+
+  // ---------- controls ----------
+  const newGame = () => { level = levelSel.value; start(Number(rowsSel.value), Number(colsSel.value)); };
+  levelSel.addEventListener("change", newGame);
+  $("new").addEventListener("click", newGame);
+  $("again").addEventListener("click", newGame);
+  rowsSel.addEventListener("change", newGame);
+  colsSel.addEventListener("change", newGame);
+
+  // Board size: ?size=RxC, else the last size used, else 8 x 8.
+  let size = new URLSearchParams(location.search).get("size") || "";
+  try { size = size || localStorage.getItem("bb-size") || ""; } catch {}
+  const m = size.match(/^(\d+)x(\d+)$/);
+  const ok = (n: number) => n >= 5 && n <= 12;
+  if (m && ok(+m[1]) && ok(+m[2])) { rowsSel.value = m[1]; colsSel.value = m[2]; }
+  // Level: ?level=, else the last level used, else normal.
+  let lv = new URLSearchParams(location.search).get("level") || "";
+  try { lv = lv || localStorage.getItem("bb-level") || ""; } catch {}
+  if (["easy", "normal", "hard"].includes(lv)) levelSel.value = lv;
+  newGame();
+</script>
+
+<style>
+  .bb-head { margin: 24px 0 16px; }
+  .bb-head h1 { margin: 0 0 8px; font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif; font-size: 2.2rem; letter-spacing: 0.14em; }
+  .bb-en .bb-head h1 { font-family: inherit; letter-spacing: 0.01em; }
+  .sub { margin: 0; color: var(--muted); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 8px;
+    font: 0.9rem/1.4 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--muted); }
+  .controls label { display: flex; align-items: center; gap: 6px; }
+  .controls select { height: 34px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
+  .times { color: var(--muted); }
+  .controls button, .over button { height: 34px; padding: 0 14px; margin-left: 6px; border: 1px solid var(--accent); border-radius: 8px;
+    background: var(--bg); color: var(--accent); cursor: pointer; font: inherit; font-weight: 600; }
+  .controls button:hover, .over button:hover { background: var(--accent); color: #fff; }
+  .stats { min-height: 1.4em; margin: 2px 0 12px; text-align: center; color: var(--muted); font: 0.82rem/1.5 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .scorebar { display: flex; justify-content: center; gap: 36px; margin: 10px 0 0; font-family: ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .sc { display: flex; flex-direction: column; align-items: center; }
+  .sc span { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.08em; }
+  .sc b { font-size: 1.9rem; line-height: 1.15; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .sc.best b { font-size: 1.3rem; color: var(--muted); line-height: 1.6; }
+  .best-row { display: flex; align-items: center; gap: 4px; }
+  .scorebar { align-items: center; }
+  .sound-btn { width: 36px; height: 36px; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: none;
+    color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .sound-btn:hover, .sound-btn:focus-visible { color: var(--accent); border-color: var(--accent); }
+  .sound-btn .off { display: none; }
+  .sound-btn.muted .on { display: none; }
+  .sound-btn.muted .off { display: inline; }
+  .clear-best { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+    border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; opacity: 0.7; }
+  .clear-best:hover, .clear-best:focus-visible { opacity: 1; color: var(--accent); background: rgb(127 127 127 / 12%); }
+  .pop { position: absolute; left: 50%; top: 45%; z-index: 5; transform: translate(-50%, -30%); opacity: 0; pointer-events: none; white-space: nowrap;
+    padding: 6px 16px; border-radius: 999px; background: rgb(20 18 15 / 82%); color: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+    font: 0.95rem/1.5 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; transition: opacity 0.18s, transform 0.35s; }
+  .pop.show { opacity: 1; transform: translate(-50%, -70%); }
+  .pop.big { background: var(--accent); }
+  .pop :global(b) { font-size: 1.25rem; }
+
+  .stage { position: relative; width: fit-content; margin: 0 auto; }
+  .board { display: grid; grid-template-columns: repeat(var(--cols), var(--bb-cell, 40px)); grid-template-rows: repeat(var(--rows), var(--bb-cell, 40px));
+    gap: 0; padding: 6px; border-radius: 10px; background: #3b352d; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .board :global(.cell) { box-sizing: border-box; border: 1px solid #4a4238; background: #2f2a24; border-radius: 4px; }
+  .board :global(.cell.pv-ok) { background: rgb(120 200 140 / 45%); }
+  .board :global(.cell.pv-bad) { background: rgb(220 90 80 / 45%); }
+  .board :global(.cell.flash) { animation: flash 0.26s ease-out; }
+  .board :global(.cell.pv-hit) { outline: 3px solid #e04a3a; outline-offset: -3px; filter: brightness(1.25); }
+  /* rows / columns this placement would clear: lit up in the piece's colour */
+  .board :global(.cell.pv-line) { background: var(--lc) !important; filter: brightness(1.18) saturate(1.1);
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 55%), 0 0 10px var(--lc) !important; animation: line-pulse 0.9s ease-in-out infinite alternate; }
+  @keyframes line-pulse { from { filter: brightness(1.05); } to { filter: brightness(1.35); } }
+  .board :global(.cell.pv-area) { outline: 2px dashed rgb(246 178 59 / 70%); outline-offset: -3px; }
+  /* effects layer */
+  .fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 6; }
+  .fx > :global(div) { position: absolute; }
+  .fx :global(.fx-block) { border-radius: 4px; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%); animation: fx-crack 0.16s ease-out forwards; }
+  .fx :global(.fx-block svg) { width: 100%; height: 100%; display: block; }
+  @keyframes fx-crack { 0% { transform: scale(1); } 40% { transform: scale(0.94) rotate(-3deg); } 100% { transform: scale(1.03) rotate(2deg); } }
+  .fx :global(.fx-shard) { border-radius: 1px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 20%); animation: fx-shard 0.7s cubic-bezier(.2,.6,.4,1) forwards; }
+  @keyframes fx-shard {
+    0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+    45% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) * 0.5)); opacity: 1; }
+    100% { transform: translate(calc(var(--dx) * 1.3), var(--fall)) rotate(var(--rot)); opacity: 0; }
+  }
+  .fx :global(.fx-dust) { border-radius: 50%; background: radial-gradient(circle, rgb(230 220 200 / 45%), transparent 65%); animation: fx-dust 0.45s ease-out forwards; }
+  @keyframes fx-dust { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+  .fx :global(.fx-flash) { border-radius: 50%; background: radial-gradient(circle, rgb(255 250 220 / 95%) 0%, rgb(255 190 80 / 70%) 25%, rgb(255 90 20 / 0%) 65%); animation: fx-flash 0.5s ease-out forwards; }
+  @keyframes fx-flash { 0% { transform: scale(0.2); opacity: 1; } 30% { opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+  .fx :global(.fx-ring) { border-radius: 50%; border: 3px solid rgb(255 220 150 / 90%); animation: fx-ring 0.6s ease-out forwards; }
+  @keyframes fx-ring { from { transform: scale(0.3); opacity: 1; } to { transform: scale(3.6); opacity: 0; border-width: 1px; } }
+  .fx :global(.fx-fire) { transform-origin: 50% 100%; opacity: 0; border-radius: 45% 45% 30% 30% / 60% 60% 25% 25%;
+    background: radial-gradient(ellipse 50% 55% at 50% 78%, #fff6c8 0%, #ffd34d 22%, #ff8a1f 48%, rgb(220 50 20 / 75%) 68%, transparent 80%);
+    filter: blur(0.6px); mix-blend-mode: screen; animation: fx-fire 0.76s ease-out forwards; }
+  @keyframes fx-fire {
+    0% { opacity: 0; transform: scaleY(0.3) scaleX(0.8); }
+    15% { opacity: 1; transform: scaleY(1.1) scaleX(1.05); }
+    35% { transform: scaleY(0.9) scaleX(0.95) translateY(-4%); }
+    55% { opacity: 0.95; transform: scaleY(1.15) scaleX(1) translateY(-8%); }
+    80% { opacity: 0.6; transform: scaleY(0.8) scaleX(0.85) translateY(-14%); }
+    100% { opacity: 0; transform: scaleY(0.4) scaleX(0.6) translateY(-24%); }
+  }
+  /* a burning block: glows orange-hot, chars to black, crumbles */
+  .fx :global(.fx-burn) { border-radius: 4px; overflow: hidden; animation: fx-burn 0.72s ease-in forwards; }
+  .fx :global(.fx-burn::after) { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+    background: radial-gradient(circle at 50% 60%, #fff2b0 0%, #ffb02e 35%, #e5461c 70%, #7a1a08 100%); animation: fx-hot 0.72s ease-in forwards; }
+  @keyframes fx-hot { 0% { opacity: 0; } 20% { opacity: 0.9; } 45% { opacity: 0.75; } 70% { opacity: 0.25; } 100% { opacity: 0; } }
+  @keyframes fx-burn {
+    0% { filter: brightness(1); transform: scale(1); }
+    22% { filter: brightness(1.15); transform: scale(1.05); }
+    60% { filter: brightness(0.3) grayscale(0.7); transform: scale(0.95); }
+    100% { filter: brightness(0.1) grayscale(1); transform: scale(0.35) translateY(30%); opacity: 0; }
+  }
+  .fx :global(.fx-ember) { border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px 2px rgb(255 140 30 / 80%); opacity: 0; animation: fx-ember 0.75s ease-out forwards; }
+  @keyframes fx-ember { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+  .board:global(.shake) { animation: shake 0.35s ease-out; }
+  @keyframes shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
+  .board:global(.thud) { animation: thud 0.18s ease-out; }
+  @keyframes thud { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(2px); } }
+  :global(.tool-icon) { display: flex; align-items: center; justify-content: center; }
+  :global(.tool-icon svg) { width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 30%)); }
+  :global(.tool-icon.mini) { width: calc(var(--bb-cell, 40px) * 1.4); height: calc(var(--bb-cell, 40px) * 1.4); }
+  :global(.tool-icon.full) { width: var(--bb-cell, 40px); height: var(--bb-cell, 40px); }
+  .tray :global(.slot.hammer-slot) { border-style: solid; border-color: rgb(224 74 58 / 45%); }
+  .tray :global(.slot.bank) { grid-column: 1 / -1; height: auto; min-height: 44px; gap: 10px; justify-content: center;
+    border-style: solid; border-color: rgb(246 178 59 / 55%); color: var(--fg); font: 0.92rem/1.3 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .tray :global(.slot.bank.none) { border-color: var(--rule); border-style: dashed; color: var(--muted); opacity: 0.7; cursor: default; }
+  .tray :global(.bank-icon) { display: inline-flex; width: 30px; height: 30px; }
+  .tray :global(.bank-icon svg) { width: 100%; height: 100%; }
+  .tray :global(.slot.bank.none .bank-icon) { filter: grayscale(1); opacity: 0.6; }
+  .tray :global(.bank-hint) { color: var(--muted); font-size: 0.8rem; }
+  .tray :global(.slot.bank.lifted .bank-icon) { opacity: 0.25; }
+  @keyframes flash { from { filter: brightness(1.8); transform: scale(1.05); } to { filter: brightness(1); transform: scale(0.6); opacity: 0.4; } }
+
+  /* piece colours (board cells and tray blocks share them) */
+  :global(.c1) { background: #d1603d !important; } :global(.c2) { background: #e0a43a !important; }
+  :global(.c3) { background: #6aa84f !important; } :global(.c4) { background: #3b8fb0 !important; }
+  :global(.c5) { background: #7a5cc0 !important; } :global(.c6) { background: #c24f86 !important; }
+  :global(.c7) { background: #3f9c8f !important; }
+  .board :global(.cell[class*=" c"]) { border-color: rgb(0 0 0 / 20%); box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%), inset 0 2px 0 rgb(255 255 255 / 18%); }
+
+  .tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 480px; margin: 16px auto 22px; }
+  .tray :global(.slot) { display: flex; align-items: center; justify-content: center; height: calc(var(--bb-cell, 40px) * 2.6); padding: 6px;
+    border: 1px dashed var(--rule); border-radius: 10px; background: none; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .tray :global(.slot.selected) { border: 2px solid var(--accent); }
+  .tray :global(.slot.lifted .piece) { opacity: 0.25; }
+  .tray :global(.slot.nofit .piece) { opacity: 0.35; }
+  .tray :global(.slot.empty) { cursor: default; border-color: transparent; }
+  :global(.piece) { display: grid; gap: 2px; }
+  :global(.piece.mini) { grid-template-columns: repeat(var(--pw), calc(var(--bb-cell, 40px) * 0.48)); grid-template-rows: repeat(var(--ph), calc(var(--bb-cell, 40px) * 0.48)); }
+  :global(.piece.full) { gap: 0; grid-template-columns: repeat(var(--pw), var(--bb-cell, 40px)); grid-template-rows: repeat(var(--ph), var(--bb-cell, 40px)); }
+  :global(.piece .blk) { border-radius: 4px; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%), inset 0 2px 0 rgb(255 255 255 / 18%); }
+  :global(.piece.full .blk) { border: 1px solid rgb(0 0 0 / 20%); }
+  .ghost { display: none; position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0.9; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 30%)); }
+
+  .over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: rgb(20 18 15 / 72%); border-radius: 10px; color: #fff; text-align: center; padding: 20px;
+    font: 600 1.05rem/1.6 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .over[hidden] { display: none; }
+  .over p { margin: 0; max-width: 22em; }
+  .over button { background: var(--accent); color: #fff; margin: 0; }
+
+  .how { margin: 8px 0 12px; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 8px;
+    font: 0.9rem/1.7 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--muted); }
+  .how summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .how ul { padding-left: 1.2em; margin: 8px 0 0; }
+  .how li { border: 0; margin: 0 0 4px; }
+  @media (prefers-reduced-motion: reduce) { .board :global(.cell.flash), .board :global(.cell.pv-line), .board:global(.shake), .board:global(.thud) { animation: none; } }
+</style>

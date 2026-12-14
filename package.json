@@ -1,0 +1,21 @@
+{
+  "name": "allcan-blocks",
+  "version": "1.0.0",
+  "description": "A block-placement puzzle with simulation-trained dynamic difficulty (when to give the player a bomb).",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node tests/blocks.test.mjs",
+    "bomb:gen": "node tools/blocks-bomb/gen.mjs",
+    "bomb:train": "node tools/blocks-bomb/train.mjs",
+    "bomb:tune": "node tools/blocks-bomb/tune.mjs",
+    "bomb:eval": "node tools/blocks-bomb/eval.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.18.2"
+  }
+}

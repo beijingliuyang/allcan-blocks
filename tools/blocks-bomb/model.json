@@ -1,0 +1,41 @@
+{
+  "bias": 6.466377428061719,
+  "weights": [
+    0.26129607563813817,
+    -0.3014894873888366,
+    -3.9911734240394954,
+    -10.160894605100106,
+    -3.741143405065463,
+    0.4385074475558249,
+    -1.0175798607080124,
+    -0.9947369642668846,
+    -0.45144123245195233,
+    -1.020604951127618
+  ],
+  "features": [
+    "steps",
+    "score",
+    "empty",
+    "bombs",
+    "moves",
+    "piecesLeft",
+    "hammer",
+    "easy",
+    "normal",
+    "area"
+  ],
+  "margin": 30,
+  "trainedOn": 233888,
+  "testAUC": 0.976,
+  "cut": {
+    "small": 3.7463,
+    "medium": 3.7463,
+    "large": 3.4371
+  },
+  "cooldown": {
+    "easy": 10,
+    "normal": 15,
+    "hard": 20
+  },
+  "note": "cooldown set by hand to 10/15/20 (tune.mjs found 10 enough for level order; longer on harder levels by design)"
+}

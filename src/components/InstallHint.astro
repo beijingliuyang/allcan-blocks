@@ -1,0 +1,66 @@
+---
+// "Install as an app" for a game page (PWA): registers the offline service worker (/app-sw.js, scoped to the page's
+// folder) and shows a hint: on iPhone how to "Add to Home Screen" (Safari or Chrome wording), on Chrome / Edge /
+// Android an install button. Hidden once installed or dismissed. When running as an installed app, the site
+// navigation (back link, language switch) is hidden, since following it would leave the app.
+interface Props { lang: "zh" | "en"; key: string }
+const { lang, key } = Astro.props;
+const t = lang === "en"
+  ? {
+      safari: "On iPhone: tap Safari's Share button, then “Add to Home Screen” to play full-screen and offline, like an app.",
+      chrome: "On iPhone: tap the Share button in Chrome's address bar, then “Add to Home Screen” to play full-screen and offline, like an app.",
+      button: "Install as an app", dismiss: "Dismiss",
+    }
+  : {
+      safari: "在 iPhone 上：点 Safari 的「分享」按钮，选「添加到主屏幕」，就能像应用一样全屏、离线玩。",
+      chrome: "在 iPhone 上：点 Chrome 地址栏里的「分享」按钮，选「添加到主屏幕」，就能像应用一样全屏、离线玩。",
+      button: "安装成应用", dismiss: "关闭",
+    };
+---
+<div class="install" data-install={key} hidden>
+  <span class="install-text" data-chrome={t.chrome}>{t.safari}</span>
+  <button type="button" class="install-btn" hidden>{t.button}</button>
+  <button type="button" class="install-x" aria-label={t.dismiss} title={t.dismiss}>×</button>
+</div>
+
+<script>
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app-sw.js", { scope: location.pathname.replace(/[^/]*$/, "") }).catch(() => {});
+  const box = document.querySelector("[data-install]") as HTMLElement | null;
+  if (box) {
+    const text = box.querySelector(".install-text") as HTMLElement, btn = box.querySelector(".install-btn") as HTMLButtonElement;
+    const storeKey = "install-x-" + box.dataset.install;
+    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(storeKey) === "1" || localStorage.getItem("bb-install-x") === "1" && storeKey === "install-x-blocks"; } catch {}
+    if (!standalone && !dismissed) {
+      if (ios) {
+        if (/CriOS/.test(navigator.userAgent)) text.textContent = text.dataset.chrome || "";
+        box.hidden = false;
+      }
+      window.addEventListener("beforeinstallprompt", (ev: any) => {
+        ev.preventDefault();
+        text.hidden = true; btn.hidden = false; box.hidden = false;
+        btn.onclick = () => { ev.prompt(); box.hidden = true; };
+      });
+    }
+    (box.querySelector(".install-x") as HTMLElement).addEventListener("click", () => {
+      box.hidden = true;
+      try { localStorage.setItem(storeKey, "1"); } catch {}
+    });
+  }
+</script>
+
+<style>
+  .install { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    font: 0.88rem/1.5 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); }
+  .install[hidden] { display: none; }
+  .install-text { flex: 1; }
+  .install-btn { flex: 1; height: 34px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .install-btn[hidden], .install-text[hidden] { display: none; }
+  .install-x { border: 0; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+  @media (display-mode: standalone) {
+    :global(.back), :global(.topbar) { display: none; }
+  }
+</style>

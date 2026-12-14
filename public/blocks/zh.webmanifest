@@ -1,0 +1,18 @@
+{
+  "id": "/zh/blocks/",
+  "name": "全能方块",
+  "short_name": "全能方块",
+  "description": "把方块拖进格子，填满一行或一列就消除。",
+  "lang": "zh-CN",
+  "start_url": "/zh/blocks/",
+  "scope": "/zh/blocks/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#151413",
+  "theme_color": "#151413",
+  "icons": [
+    { "src": "/blocks/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/blocks/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/blocks/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

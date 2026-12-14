@@ -1,0 +1,135 @@
+:root {
+  --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6b6860; --rule: #e4e1d9; --accent: #9a4a1c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151413; --fg: #ece9e2; --muted: #9c978c; --rule: #2c2a27; --accent: #e3925d; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 18px/1.6 Charter, "Iowan Old Style", Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 680px; margin: 0 auto; padding: 72px 20px 96px; }
+header { margin-bottom: 56px; }
+h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.01em; }
+.tagline { margin: 0 0 20px; color: var(--muted);
+  font: 500 0.82rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif;
+  letter-spacing: 0.08em; text-transform: uppercase; }
+.bio { margin: 0 0 14px; color: var(--fg); }
+.links { margin: -8px 0 22px; color: var(--muted);
+  font: 0.85rem/1.5 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; }
+.links a { color: var(--accent); text-decoration: none; }
+.links a:hover, .links a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.now { margin: 22px 0 0; padding: 14px 16px; border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 1rem; }
+.now span { display: block; margin-bottom: 2px; color: var(--accent);
+  font: 600 0.72rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif;
+  letter-spacing: 0.1em; text-transform: uppercase; }
+.now p { margin: 0 0 8px; }
+.now ul { margin: 0; padding-left: 1.1em; }
+.now li { border: 0; margin: 0 0 4px; }
+.now li::marker { color: var(--accent); }
+.now strong { font-weight: 600; }
+.impact { margin: 0 0 16px; padding: 0; list-style: none;
+  font: 0.85rem/1.5 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+.impact li { border: 0; padding-left: 14px; position: relative; margin-bottom: 3px; }
+.impact li::before { content: ""; position: absolute; left: 0; top: 0.6em;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.award { color: var(--accent); font-weight: 600; }
+h2 { font: 600 0.78rem/1 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  margin: 0 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+ol { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid var(--rule); }
+li a { display: block; padding: 28px 0; color: inherit; text-decoration: none; }
+.meta { font: 0.8rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif;
+  color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 6px; transition: color .15s; }
+li a:hover h3, li a:focus-visible h3 { color: var(--accent); }
+li a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.sum { margin: 0; color: var(--muted); font-size: 1rem; }
+footer { margin-top: 48px; font: 0.85rem/1.5 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+footer a { color: inherit; }
+.pubs { margin-top: 64px; }
+.contrib { padding: 28px 0; border-bottom: 1px solid var(--rule); }
+.contrib h3 { margin-bottom: 4px; }
+.contrib .sum { margin-bottom: 14px; }
+.paper { margin: 0 0 12px; font-size: 0.95rem; line-height: 1.5; }
+.paper:last-child { margin-bottom: 0; }
+.paper a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule);
+  text-underline-offset: 3px; transition: text-decoration-color .15s, color .15s; }
+.paper a:hover, .paper a:focus-visible { color: var(--accent); text-decoration-color: var(--accent); }
+.venue { display: block; color: var(--muted);
+  font: 0.8rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; margin-top: 2px; }
+.all { margin: 20px 0 0; font: 0.85rem/1.5 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; }
+.all a { color: var(--accent); }
+@media (max-width: 480px) { .wrap { padding-top: 48px; } h1 { font-size: 1.75rem; } }
+
+/* ---------- Language switch ---------- */
+.topbar { display: flex; justify-content: flex-end; margin: -40px 0 24px;
+  font: 0.8rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+.topbar a { color: var(--muted); text-decoration: none; padding: 2px 4px; }
+.topbar a:hover, .topbar a:focus-visible { color: var(--accent); }
+.topbar [aria-current="true"] { color: var(--fg); font-weight: 600; }
+.topbar .sep { padding: 0 2px; }
+
+/* ---------- Chinese typography ---------- */
+:lang(zh) body, body:lang(zh) {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC",
+    "Microsoft YaHei", ui-sans-serif, -apple-system, sans-serif;
+  font-size: 17px; line-height: 1.8;
+}
+:lang(zh) .tagline { letter-spacing: 0.12em; }
+:lang(zh) h2 { letter-spacing: 0.15em; }
+
+/* ---------- Article pages ---------- */
+.back { font: 0.85rem/1.4 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; }
+.back a { color: var(--muted); text-decoration: none; }
+.back a:hover, .back a:focus-visible { color: var(--accent); }
+.article-head { margin: 32px 0 40px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+.article-head h1 { font-size: 2rem; line-height: 1.3; margin-bottom: 12px; }
+.article-head .subtitle { margin: 0 0 16px; color: var(--muted); font-size: 1.1rem; }
+.article-head .meta { margin: 0; }
+.original { margin: 10px 0 0; font: 0.85rem/1.5 ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+.original a { color: var(--accent); }
+.prose h2 { font-family: inherit; font-size: 1.4rem; font-weight: 700; line-height: 1.35; letter-spacing: 0; text-transform: none;
+  color: var(--fg); border: 0; padding: 0; margin: 44px 0 14px; }
+.prose h3 { font-size: 1.15rem; margin: 32px 0 10px; }
+.prose p { margin: 0 0 1.1em; }
+.prose a { color: var(--accent); text-underline-offset: 3px; }
+.prose ul, .prose ol { margin: 0 0 1.2em; padding-left: 1.4em; list-style: revert; }
+.prose li { border: 0; margin: 0 0 0.5em; }
+.prose li::marker { color: var(--accent); }
+.prose blockquote { margin: 1.4em 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--accent); color: var(--muted); }
+.prose figure { margin: 2em 0; }
+.prose img { display: block; max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--rule); }
+.prose figcaption { margin-top: 10px; color: var(--muted);
+  font: 0.85rem/1.6 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.prose code { font-size: 0.9em; background: color-mix(in srgb, var(--fg) 7%, transparent); padding: 1px 5px; border-radius: 4px; }
+.prose .byline { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule);
+  font-size: 0.92rem; color: var(--muted); }
+
+/* Chinese has no true italics: render emphasis in Kaiti, the conventional equivalent. */
+:lang(zh) em, :lang(zh) i { font-style: normal;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "AR PL UKai CN", serif; }
+:lang(zh) .prose figcaption em { font-family: inherit; }
+
+.alt-name { margin-left: 12px; font-size: 0.55em; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.lang-switch[data-zh-only] { visibility: hidden; }
+.poems-link { margin-top: 64px; }
+.topbar { align-items: baseline; }
+.topbar .brand { margin-right: 18px; padding: 0; color: var(--fg); font-weight: 600; letter-spacing: 0.08em; font-size: 0.95rem; }
+.dedication { margin: 8px 0 0; color: var(--muted); font-style: italic; font-size: 1rem; }
+:lang(zh) .dedication { font-style: normal; }
+.more-link { margin: 14px 0 0; font: 0.9rem/1.5 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif; }
+.more-link a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.more-link a:hover, .more-link a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.intro { display: flex; align-items: center; gap: 22px; margin-bottom: 22px; }
+.intro .links { margin-bottom: 0; }
+.avatar { flex: none; width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+  border: 1px solid var(--rule); box-shadow: 0 1px 3px rgb(0 0 0 / 10%); }
+@media (max-width: 480px) { .intro { gap: 16px; } .avatar { width: 72px; height: 72px; } }
+.dedication a { color: inherit; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.dedication a:hover, .dedication a:focus-visible { color: var(--accent); text-decoration-color: var(--accent); }

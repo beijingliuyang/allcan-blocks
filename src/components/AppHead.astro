@@ -1,0 +1,13 @@
+---
+// <head> tags that make a game page installable as an app (PWA). Use inside <Fragment slot="head">.
+interface Props { manifest: string; icon: string; title: string }
+const { manifest, icon, title } = Astro.props;
+---
+<link rel="manifest" href={manifest}>
+<link rel="apple-touch-icon" href={icon}>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content={title}>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)">
