@@ -79,7 +79,9 @@ npm run bomb:tune -- tools/blocks-bomb/model.json 400
 SIZE=8x8 npm run bomb:eval -- tools/blocks-bomb/model.json 600
 ```
 
-Built with [Astro](https://astro.build). Developed with an AI coding agent (Claude Code): objectives, losses,
+Pages built with [Astro](https://astro.build); the game engine, the simulator and the training pipeline are
+dependency-free JavaScript (the logistic regression is implemented from scratch). Developed with an AI coding agent
+(Claude Code): product features (levels, the hammer, the bomb bank, effects and sound), objectives, losses,
 constraints and product decisions by the author; implementation and experiments with the agent.
 
 MIT License.
