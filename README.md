@@ -54,7 +54,7 @@ moments). Full write-up: [`tools/blocks-bomb/README.md`](tools/blocks-bomb/READM
 | `src/lib/blocks/engine.js` | Rules: shapes, deals and levels, placing and clearing, scoring, hammer and bomb, the bomb model (`shouldGiveBomb()`) |
 | `src/components/BlockGame.astro` | The game page (drag / tap, effects, sound, best scores) |
 | `src/lib/blocks/sound.js` | Synthesised sound effects |
-| `tools/blocks-bomb/` | Simulator, data generation, training, tuning, evaluation |
+| `tools/blocks-bomb/` | Simulator, data generation, training, tuning, evaluation; `sample.json` = 1,000 rows of the training data |
 | `tests/blocks.test.mjs` | Engine tests |
 | `public/app-sw.js`, `src/components/AppHead.astro`, `src/components/InstallHint.astro` | Installable app (PWA) and offline support |
 
@@ -73,7 +73,7 @@ npm run build
 Retrain the bomb model (see `tools/blocks-bomb/README.md`):
 
 ```
-npm run bomb:gen -- data.json 1000
+npm run bomb:gen -- data.json 1000 tools/blocks-bomb/sample.json   # deterministic; ≈2 min on 8 cores
 npm run bomb:train -- data.json tools/blocks-bomb/model.json
 npm run bomb:tune -- tools/blocks-bomb/model.json 400
 SIZE=8x8 npm run bomb:eval -- tools/blocks-bomb/model.json 600

@@ -46,7 +46,13 @@ Uses the real game engine (deals, levels, hammer, scoring), so rule changes flow
 `node tools/blocks-bomb/gen.mjs data.json 1000` — 1,000 games per level (3,000), each on a random board size
 5–12 × 5–12, every 3rd step sampled, games capped at 400 steps, 8 worker threads (≈2 min). While collecting, bombs
 are handed out at random (8% per step, respecting cooldown and cap) so states with bombs in hand are covered.
-≈234,000 samples. The data is reproducible from the seeds and is not stored in the repo.
+≈234,000 samples. The data is not stored in the repo: it is fully determined by the seeds, and rows are sorted by
+game seed and step, so the command produces a byte-identical file on any machine (checked with 2 and 8 threads;
+`WORKERS=n` sets the thread count). `sample.json` holds every 233rd row (1,004 rows, with the label) to show what
+the data looks like; it is written by `gen.mjs data.json 1000 tools/blocks-bomb/sample.json`.
+
+The shipped weights were trained on the same rows before the sort was added (only the order, and so the random
+80/20 split, differed); retraining on the sorted data gives the same AUC (0.976) and weights within ±0.05.
 
 ## 5. Features and model (`train.mjs`)
 
@@ -103,7 +109,7 @@ No setting raises the share of games reaching the step cap. Large boards rarely 
 ## 9. Retrain after changing the rules
 
 ```
-node tools/blocks-bomb/gen.mjs /tmp/data.json 1000
+node tools/blocks-bomb/gen.mjs /tmp/data.json 1000 tools/blocks-bomb/sample.json
 node tools/blocks-bomb/train.mjs /tmp/data.json tools/blocks-bomb/model.json
 node tools/blocks-bomb/tune.mjs tools/blocks-bomb/model.json 400     # writes cut and cooldown
 SIZE=8x8 node tools/blocks-bomb/eval.mjs tools/blocks-bomb/model.json 600
