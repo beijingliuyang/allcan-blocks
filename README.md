@@ -81,7 +81,8 @@ SIZE=8x8 npm run bomb:eval -- tools/blocks-bomb/model.json 600
 
 Pages built with [Astro](https://astro.build); the game engine, the simulator and the training pipeline are
 dependency-free JavaScript (the logistic regression is implemented from scratch). Developed with an AI coding agent
-(Claude Code): product features (levels, the hammer, the bomb bank, effects and sound), objectives, losses,
-constraints and product decisions by the author; implementation and experiments with the agent.
+(Claude Code): product design (e.g. difficulty levels, the hammer, the bomb bank, the line-clear hint, effects and
+sound), objectives, losses, constraints and product decisions by the author; implementation and experiments with
+the agent.
 
 MIT License.
