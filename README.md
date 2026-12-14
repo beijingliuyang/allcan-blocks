@@ -6,6 +6,21 @@ player is about to lose, the game may hand them a bomb, and a small model traine
 **Play:** [allcan.dev/en/blocks/](https://allcan.dev/en/blocks/) · [中文 (全能方块)](https://allcan.dev/zh/blocks/) —
 installable as an app (PWA), works offline.
 
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/1-overall-desktop.png" alt="The game: score, board and three pieces" width="100%"><br><sub>The game: three pieces at a time</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/3a-hammer-in-tray.png" alt="A hammer as one of the three candidates" width="100%"><br><sub>Sometimes a hammer is one of the three</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/4a-bomb-received.png" alt="A bomb in the bank under the pieces" width="100%"><br><sub>A bomb is given when things get tight</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">
+      <img src="docs/screenshots/3d-hammer-shatter.png" alt="Hammer: the block shatters" width="45%">&nbsp;&nbsp;
+      <img src="docs/screenshots/4d-bomb-fire.png" alt="Bomb: the 3×3 area burns" width="45%"><br>
+      <sub>Hammer: the block shatters · Bomb: the 3×3 area burns</sub>
+    </td>
+  </tr>
+</table>
+
 ## The game
 
 Three pieces at a time (no rotation); drag them onto the grid. Full rows and columns clear; the game ends when no
