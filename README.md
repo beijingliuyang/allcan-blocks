@@ -10,7 +10,7 @@ installable as an app (PWA), works offline.
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/1-overall-desktop.png" alt="The game: score, board and three pieces" width="100%"><br><sub>The game: three pieces at a time</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/3a-hammer-in-tray.png" alt="A hammer as one of the three candidates" width="100%"><br><sub>Sometimes a hammer is one of the three</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/4a-bomb-received.png" alt="A bomb in the bank" width="100%"><br><sub>A bomb is given when things get tight</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/4a-bomb-received.png" alt="A bomb in the bank, next to the score" width="100%"><br><sub>A bomb is given when things get tight</sub></td>
   </tr>
   <tr>
     <td align="center" colspan="3">
