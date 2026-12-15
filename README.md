@@ -10,7 +10,7 @@ installable as an app (PWA), works offline.
   <tr>
     <td align="center" width="33%"><img src="docs/screenshots/1-overall-desktop.png" alt="The game: score, board and three pieces" width="100%"><br><sub>The game: three pieces at a time</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/3a-hammer-in-tray.png" alt="A hammer as one of the three candidates" width="100%"><br><sub>Sometimes a hammer is one of the three</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/4a-bomb-received.png" alt="A bomb in the bank under the pieces" width="100%"><br><sub>A bomb is given when things get tight</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/4a-bomb-received.png" alt="A bomb in the bank" width="100%"><br><sub>A bomb is given when things get tight</sub></td>
   </tr>
   <tr>
     <td align="center" colspan="3">
@@ -30,7 +30,7 @@ piece fits. Grid size 5–12 × 5–12.
   clears in between); normal and hard guarantee at least one fits; hard deals more big pieces. No deal is ever dead
   on arrival.
 - **Hammer.** Sometimes one candidate is a hammer that knocks out one block.
-- **Bomb.** Kept in a bank (max 5); clears a 3×3 area. Given by the model below.
+- **Bomb.** Kept in a bank in the score bar (max 5); clears a 3×3 area. Given by the model below.
 - **Scoring.** Cells placed, multi-line clears (10 / 30 / 60 / 100, scaled by line length), combos, clean board.
 - **Feel.** The lines a placement would clear light up while you drag; hammer shatter and bomb fire effects;
   synthesised sound (Web Audio, no files).

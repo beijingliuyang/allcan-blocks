@@ -16,7 +16,7 @@ const t = en
       back: "← Home", home: "/en/", other: "/zh/blocks/",
       h1: "Allcan Blocks",
       sub: "Drag the pieces onto the grid. Fill a whole row or column and it clears. The game ends when none of your pieces fit.",
-      rows: "Rows", cols: "Columns", newGame: "New game", again: "Play again", score: "Score", best: "Best", level: "Level", levels: { easy: "Easy", normal: "Normal", hard: "Hard" }, clearBest: "Clear best score", sound: "Sound on / off",
+      rows: "Rows", cols: "Columns", newGame: "New game", again: "Play again", score: "Score", best: "Best", level: "Level", levels: { easy: "Easy", normal: "Normal", hard: "Hard" }, clearBest: "Clear best score", sound: "Sound on / off", bombs: "Bombs",
       how: "How to play",
       howText: [
         "Drag a piece from the tray onto the grid; it shows green where it fits and red where it doesn't. Or tap a piece, then tap the cell for its top-left corner.",
@@ -25,7 +25,7 @@ const t = en
         "Scoring: 1 point per cell placed. Clearing lines: 1 line 10, 2 at once 30, 3 at once 60, 4 at once 100 (scaled by line length on other grid sizes). Clearing again on your very next placement adds a combo bonus (+10, +20, …), and emptying the whole board adds 100.",
         "Levels: Easy always deals three pieces that can all be placed (in some order). Normal makes sure at least one of them fits. Hard also makes sure at least one fits, but deals more big pieces. On every level, a new set of pieces never ends the game on arrival.",
         "Sometimes one of the three is a hammer instead of a piece: drag it onto any filled cell (or tap it, then the cell) to knock that block out. Tools score nothing and don't break a combo.",
-        "Bombs: when the grid gets tight, you may be given a bomb (shown under the pieces; you can keep up to 5). Drag one onto the grid (or tap it, then a cell) to clear the 3 × 3 area around that cell.",
+        "Bombs: when the grid gets tight, you may be given a bomb (shown next to your best score; you can keep up to 5). Drag one onto the grid (or tap it, then a cell) to clear the 3 × 3 area around that cell.",
         "Change the level or the grid size (5 to 12 each way) above; either starts a new game. The best score is kept for each level and size, and shared by everyone on the same network (for example your home Wi-Fi).",
       ],
     }
@@ -34,7 +34,7 @@ const t = en
       back: "← 返回首页", home: "/zh/", other: "/en/blocks/",
       h1: "全能方块",
       sub: "把下面的方块拖到格子里，填满一整行或一整列就会消除。剩下的方块都放不下时，游戏结束。",
-      rows: "行数", cols: "列数", newGame: "新游戏", again: "再来一局", score: "得分", best: "最高分", level: "难度", levels: { easy: "简单", normal: "普通", hard: "困难" }, clearBest: "清除最高分", sound: "声音开 / 关",
+      rows: "行数", cols: "列数", newGame: "新游戏", again: "再来一局", score: "得分", best: "最高分", level: "难度", levels: { easy: "简单", normal: "普通", hard: "困难" }, clearBest: "清除最高分", sound: "声音开 / 关", bombs: "炸弹",
       how: "玩法",
       howText: [
         "把下方的方块拖到格子里：能放的位置显示绿色，放不下显示红色。也可以先点一下方块，再点它左上角要放的格子。",
@@ -43,7 +43,7 @@ const t = en
         "计分：每放一个格子得 1 分。消除：一次消 1 行 10 分、2 行 30 分、3 行 60 分、4 行 100 分（其他尺寸按行的长短折算）。紧接着的下一次放置又消除，再加连消奖励（+10、+20……）；把整个棋盘清空，再加 100 分。",
         "难度：简单模式每次发的三个方块保证都能放下（按某种顺序）；普通模式保证至少有一个能放下；困难模式同样保证至少一个能放下，但大方块更多。任何难度下，新发的三个方块都不会一个都放不下。",
         "有时三个里会有一把锤子代替方块：把它拖到任何有方块的格子上（或先点锤子再点格子），就能敲掉那一格。道具不得分，也不打断连消。",
-        "炸弹：局面吃紧时，系统可能会送你一个炸弹，显示在方块下面（最多存 5 个）。把炸弹拖到格子上（或先点炸弹再点格子），会清空那一格周围 3 × 3 的范围。",
+        "炸弹：局面吃紧时，系统可能会送你一个炸弹，显示在最高分旁边（最多存 5 个）。把炸弹拖到格子上（或先点炸弹再点格子），会清空那一格周围 3 × 3 的范围。",
         "上方可以改难度和格子的行数、列数（各 5 到 12），改了就开始新的一局。每种难度和尺寸分别记录最高分；同一个网络（比如家里的 Wi-Fi）下的设备共用一个最高分。",
       ],
     };
@@ -78,6 +78,7 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
           </button>
         </div>
       </div>
+      <div class="sc bombs"><span>{t.bombs}</span><div id="bankbox"></div></div>
       <button type="button" id="sound" class="sound-btn" aria-label={t.sound} title={t.sound} aria-pressed="true">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
@@ -132,6 +133,7 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
       };
 
   const $ = (id: string) => document.getElementById(id)!;
+  const bankEl = $("bankbox");
   const boardEl = $("board"), trayEl = $("tray"), ghost = $("ghost"), stats = $("stats"), over = $("over");
   const rowsSel = $("rows") as HTMLSelectElement, colsSel = $("cols") as HTMLSelectElement, levelSel = $("level") as HTMLSelectElement;
   let level = "normal";
@@ -199,15 +201,17 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
       } else slot.disabled = true;
       trayEl.appendChild(slot);
     });
+    // the bomb bank sits in the score bar, next to Best
     const bank = document.createElement("button");
     bank.type = "button";
-    bank.className = "slot bank" + (selected === BANK ? " selected" : "") + (bombs ? "" : " none");
+    bank.className = "bank-btn" + (selected === BANK ? " selected" : "") + (bombs ? "" : " none");
     bank.dataset.i = String(BANK);
     bank.disabled = bombs === 0;
     bank.setAttribute("aria-label", L.bank(bombs) + " — " + L.bomb);
-    bank.title = L.bomb;
-    bank.innerHTML = `<span class="bank-icon">${BOMB_SVG}</span><b>${L.bank(bombs)}</b><span class="bank-hint">${L.bankHint}</span>`;
-    trayEl.appendChild(bank);
+    bank.title = L.bomb + " · " + L.bankHint;
+    bank.innerHTML = `<span class="bank-icon">${BOMB_SVG}</span><b>×${bombs}</b>`;
+    bankEl.innerHTML = "";
+    bankEl.appendChild(bank);
     stats.textContent = L.stats(lines, placed);
     $("score").textContent = String(score);
     $("best").textContent = String(Math.max(best, score));
@@ -475,40 +479,47 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
 
   // ---------- dragging from the tray ----------
   let drag: { i: number; sx: number; sy: number; dx: number; dy: number; moved: boolean; lift: number } | null = null;
-  trayEl.addEventListener("pointerdown", (e) => {
-    const slot = (e.target as HTMLElement).closest(".slot") as HTMLButtonElement | null;
+  // the element a candidate lives in: a tray slot, or the bomb bank in the score bar
+  const slotEl = (i: number) => (i === BANK ? bankEl.firstElementChild : trayEl.children[i]) as HTMLElement | null;
+  const onDown = (e: PointerEvent) => {
+    const slot = (e.target as HTMLElement).closest("[data-i]") as HTMLButtonElement | null;
     if (!slot || slot.disabled || !over.hidden) return;
     const i = Number(slot.dataset.i), p = cand(i); if (!p) return;
     e.preventDefault();
     const lift = e.pointerType === "touch" ? cell * 1.6 : 0;   // keep the piece above the finger
     drag = { i, sx: e.clientX, sy: e.clientY, dx: (p.shape.w * cell) / 2, dy: (p.shape.h * cell) / 2 + lift, moved: false, lift };
     try { slot.setPointerCapture(e.pointerId); } catch {}
-  });
-  trayEl.addEventListener("pointermove", (e) => {
+  };
+  const onMove = (e: PointerEvent) => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
     if (!drag.moved) {
       drag.moved = true;
       ghost.innerHTML = ""; ghost.appendChild(miniPiece(cand(drag.i)!, "full"));
       ghost.style.display = "block";
-      (trayEl.children[drag.i] as HTMLElement).classList.add("lifted");
+      slotEl(drag.i)?.classList.add("lifted");
     }
     const left = e.clientX - drag.dx, top = e.clientY - drag.dy;
     ghost.style.transform = `translate(${left}px, ${top}px)`;
     const [r, c] = anchorAt(left, top);
     preview(drag.i, r, c);
-  });
+  };
   const endDrag = (e: PointerEvent) => {
     if (!drag) return;
     const d = drag; drag = null;
     ghost.style.display = "none";
-    (trayEl.children[d.i] as HTMLElement | undefined)?.classList.remove("lifted");
+    slotEl(d.i)?.classList.remove("lifted");
     if (!d.moved) { selected = selected === d.i ? -1 : d.i; render(); return; }   // a tap selects
     const [r, c] = anchorAt(e.clientX - d.dx, e.clientY - d.dy);
     if (!doPlace(d.i, r, c)) clearPreview();
   };
-  trayEl.addEventListener("pointerup", endDrag);
-  trayEl.addEventListener("pointercancel", () => { drag = null; ghost.style.display = "none"; clearPreview(); render(); });
+  const onCancel = () => { drag = null; ghost.style.display = "none"; clearPreview(); render(); };
+  for (const el of [trayEl, bankEl]) {
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", onCancel);
+  }
 
   // ---------- tap mode: select a piece, then tap its top-left cell ----------
   boardEl.addEventListener("pointermove", (e) => {
@@ -654,14 +665,19 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
   :global(.tool-icon.mini) { width: calc(var(--bb-cell, 40px) * 1.4); height: calc(var(--bb-cell, 40px) * 1.4); }
   :global(.tool-icon.full) { width: var(--bb-cell, 40px); height: var(--bb-cell, 40px); }
   .tray :global(.slot.hammer-slot) { border-style: solid; border-color: rgb(224 74 58 / 45%); }
-  .tray :global(.slot.bank) { grid-column: 1 / -1; height: auto; min-height: 44px; gap: 10px; justify-content: center;
-    border-style: solid; border-color: rgb(246 178 59 / 55%); color: var(--fg); font: 0.92rem/1.3 ui-sans-serif, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-  .tray :global(.slot.bank.none) { border-color: var(--rule); border-style: dashed; color: var(--muted); opacity: 0.7; cursor: default; }
-  .tray :global(.bank-icon) { display: inline-flex; width: 30px; height: 30px; }
-  .tray :global(.bank-icon svg) { width: 100%; height: 100%; }
-  .tray :global(.slot.bank.none .bank-icon) { filter: grayscale(1); opacity: 0.6; }
-  .tray :global(.bank-hint) { color: var(--muted); font-size: 0.8rem; }
-  .tray :global(.slot.bank.lifted .bank-icon) { opacity: 0.25; }
+  /* bomb bank in the score bar */
+  .sc.bombs #bankbox { display: flex; justify-content: center; }
+  #bankbox :global(.bank-btn) { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px 0 6px;
+    border: 1px solid rgb(246 178 59 / 60%); border-radius: 10px; background: none; color: var(--fg); cursor: grab;
+    touch-action: none; -webkit-user-select: none; user-select: none; font: inherit; }
+  #bankbox :global(.bank-btn b) { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  #bankbox :global(.bank-btn.none) { border-style: dashed; border-color: var(--rule); color: var(--muted); cursor: default; }
+  #bankbox :global(.bank-btn.none .bank-icon) { filter: grayscale(1); opacity: 0.5; }
+  #bankbox :global(.bank-btn.selected) { border: 2px solid var(--accent); }
+  #bankbox :global(.bank-btn.lifted .bank-icon) { opacity: 0.25; }
+  #bankbox :global(.bank-icon) { display: inline-flex; width: 28px; height: 28px; }
+  #bankbox :global(.bank-icon svg) { width: 100%; height: 100%; }
+  @media (max-width: 480px) { .scorebar { gap: 18px; } }
   @keyframes flash { from { filter: brightness(1.8); transform: scale(1.05); } to { filter: brightness(1); transform: scale(0.6); opacity: 0.4; } }
 
   /* piece colours (board cells and tray blocks share them) */

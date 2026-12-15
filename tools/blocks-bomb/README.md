@@ -15,7 +15,7 @@ by measurable proxies:
   must stay within 3.5 × its no-bomb length;
 - **levels stay in order** for every kind of player: easy ≥ normal ≥ hard (median score).
 
-Product constraints set by hand: at most 5 bombs in hand; bombs go to a bank under the pieces (not dealt as a
+Product constraints set by hand: at most 5 bombs in hand; bombs go to a bank in the score bar (not dealt as a
 candidate); after a bomb, a cooldown before the next one, longer on harder levels (easy 10, normal 15, hard 20 steps).
 
 ## 2. Label: what is a bomb worth here?
