@@ -147,7 +147,7 @@ const sizes = [5, 6, 7, 8, 9, 10, 11, 12];
   let bombs = 0, steps = 0, sinceBomb = 99;
   const cand = (i: number): Piece => (i === BANK ? (bombs > 0 ? (BOMB as Piece) : null) : pieces[i]);
   const dealRound = (first = false) => {
-    const d = dealFor(board, level, Math.random, !first && roundHadTool);
+    const d = dealFor(board, level, Math.random, !first && roundHadTool, steps);   // steps: easier opening
     roundHadTool = d.some((p: any) => p && p.tool);
     return d;
   };

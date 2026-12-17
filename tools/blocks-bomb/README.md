@@ -117,6 +117,40 @@ SIZE=8x8 node tools/blocks-bomb/eval.mjs tools/blocks-bomb/model.json 600
 Then copy `bias`, `weights`, `cut` and `cooldown` from `model.json` into `BOMB_MODEL` in the engine (by hand for now)
 and run `node tests/blocks.test.mjs`.
 
+## 10. Difficulty targets (`tune-difficulty.mjs`)
+
+Target score quantiles on 8×8 (scoring unchanged; only how pieces are dealt):
+
+| Level | p25 | p50 | p75 | p95 |
+|---|---|---|---|---|
+| easy | 1,000 | 2,000 | 5,000 | 10,000 |
+| normal | 500 | 1,000 | 2,500 | 5,000 |
+| hard | 250 | 500 | 1,000 | 2,500 |
+
+Knobs in `DEAL_TUNING` (engine): per level, `helpful` (chance a deal is the best of 4 candidate hands, judged by a
+greedy fit), `bigScale` (weight of 5+-cell pieces) and an opening (`openingFull`/`openingEnd` steps) during which
+deals fade from generous (all pieces placeable, few big pieces, mostly helpful) to the level's own. Loss: squared log
+ratio of each quantile to its target. `node tools/blocks-bomb/tune-difficulty.mjs search 300` grid-searches the knobs
+(bomb model active, mixed skills, 3,000-step cap); `eval 1000` checks the result on fresh seeds (`SEED_BASE`).
+Chosen: easy helpful 0.3 / big 0.6 / opening to step 140; normal 0 / 0.3 / to step 60; hard 0.45 / 3 / no opening
+(the hard targets imply about half of hard games end within 50 steps, which an easy opening would prevent).
+
+Result (`eval 1000`, two fresh seed sets):
+
+| Level | p25 | p50 | p75 | p95 | median steps | over within 50 steps |
+|---|---|---|---|---|---|---|
+| easy | 1,091 / 1,220 | 2,149 / 2,197 | 4,714 / 4,738 | 11,794 / 11,738 | 233 / 237 | 8% / 7% |
+| normal | 599 / 555 | 1,088 / 1,025 | 2,304 / 2,166 | 6,138 / 5,765 | 123 / 116 | 10% / 12% |
+| hard | 242 / 254 | 493 / 510 | 1,077 / 1,161 | 3,083 / 3,001 | 50 / 50 | 51% / 51% |
+
+No game reached the cap; easy ≥ normal ≥ hard for every skill.
+
+The bomb model was **not** retrained for the new dealing on purpose. A retrain on the new deals (AUC 0.984, ≈4% positive
+labels) with re-tuned cut-offs moved the end-to-end result away from the targets (easy median 1,437, 6% of easy games
+endless), because the cut-offs were tuned for the old limits, not for these quantiles. The shipped model was the one in
+the loop when the dealing was tuned, and the targets are checked end-to-end with it. A joint tuning of cut-offs and
+dealing against the quantile loss would be the next step.
+
 ## Limits
 
 The players are bots, not people: they don't get bored, quit or "play one more". The proxies stand in for

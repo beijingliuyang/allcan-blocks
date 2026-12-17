@@ -1,5 +1,5 @@
 // node tests/blocks.test.mjs — checks placing, clearing rows/columns, dealing and game over.
-import { SHAPES, newBoard, canPlace, place, deal, isGameOver, shapesFor, scoreMove, dealFor, allPlaceable, anyPlacement, smash, makeHammer, filledCount, makeBomb, blast, shouldGiveBomb, bombProbability, BOMB_MODEL } from "../src/lib/blocks/engine.js";
+import { SHAPES, newBoard, canPlace, place, deal, isGameOver, shapesFor, scoreMove, dealFor, allPlaceable, anyPlacement, smash, makeHammer, filledCount, makeBomb, blast, shouldGiveBomb, bombProbability, BOMB_MODEL, openingHelp, dealFit, DEAL_TUNING } from "../src/lib/blocks/engine.js";
 let fail = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fail++; };
 const filled = (b) => b.cells.reduce((a, v) => a + (v ? 1 : 0), 0);
@@ -116,4 +116,32 @@ check(blast(bb, 1, 1) === 1 && filledCount(bb) === 0, "bomb counts only filled c
   check(BOMB_MODEL.weights.length === 10, "model has 10 weights (one per feature)");
 }
 check(isGameOver(db, [{ shape: SHAPES.sq3 }]) && !isGameOver(db, [{ shape: SHAPES.sq3 }], 1), "a saved bomb keeps the game going");
+// opening curve and helpful deals
+{
+  const T = { opening: DEAL_TUNING.opening, level: { normal: { helpful: 0, bigScale: 1, openingFull: 60, openingEnd: 120 } }, candidates: 4 };
+  check(openingHelp(0, "normal", T) === 1 && openingHelp(60, "normal", T) === 1 && openingHelp(120, "normal", T) === 0 && openingHelp(undefined, "normal", T) === 0,
+    "opening help: full at the start, gone by the end, none when steps are unknown");
+  check(Math.abs(openingHelp(90, "normal", T) - 0.5) < 1e-9, "opening help fades linearly");
+  T.level.normal.openingEnd = 0;
+  check(openingHelp(0, "normal", T) === 0, "a level can have no opening help");
+}
+{
+  // a row missing 3 cells: a 3-long bar there clears it; the fit judge must prefer it to a piece that can't clear
+  const fb = newBoard(8, 8); for (let c = 0; c < 5; c++) fb.cells[7 * 8 + c] = 1;
+  check(dealFit(fb, [{ shape: SHAPES.i3h }]) > dealFit(fb, [{ shape: SHAPES.i3v }]), "fit judge prefers the piece that clears a line");
+  check(dealFit(fb, [{ shape: SHAPES.sq3 }, { shape: SHAPES.dot }]) > dealFit(fb, [{ shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }, { shape: SHAPES.sq3 }]),
+    "fit judge penalizes pieces that don't fit");
+}
+{
+  // in the opening, even hard deals come with the easy guarantee on a crowded board
+  let ok = true;
+  const T2 = structuredClone(DEAL_TUNING); T2.level.hard.openingFull = 60; T2.level.hard.openingEnd = 120;
+  for (let k = 0; k < 150; k++) if (!allPlaceable(db, dealFor(db, "hard", Math.random, true, 0, T2))) ok = false;
+  check(ok, "opening (step 0): hard deals are all placeable, like easy");
+  // few big pieces in the opening, the level's mix later
+  const big = (d) => d.filter((p) => p.shape && p.shape.cells.length >= 5).length;
+  const eb = newBoard(8, 8); let early = 0, late = 0;
+  for (let k = 0; k < 600; k++) { early += big(dealFor(eb, "hard", Math.random, true, 0, T2)); late += big(dealFor(eb, "hard", Math.random, true, 500, T2)); }
+  check(early * 2 < late, `opening deals fewer big pieces on hard (${early} vs ${late} in 600 deals)`);
+}
 process.exit(fail ? 1 : 0);

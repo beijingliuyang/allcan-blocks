@@ -27,8 +27,9 @@ Three pieces at a time (no rotation); drag them onto the grid. Full rows and col
 piece fits. Grid size 5–12 × 5–12.
 
 - **Levels.** Easy deals three pieces that can all be placed in some order (a bounded depth-first search that counts
-  clears in between); normal and hard guarantee at least one fits; hard deals more big pieces. No deal is ever dead
-  on arrival.
+  clears in between); normal and hard guarantee at least one fits. No deal is ever dead on arrival. Each level is
+  tuned to a target score distribution (see below): easy and normal start with a generous opening that fades out,
+  and hard deals more big pieces.
 - **Hammer.** Sometimes one candidate is a hammer that knocks out one block.
 - **Bomb.** Kept in a bank in the score bar (max 5); clears a 3×3 area. Given by the model below.
 - **Scoring.** Cells placed, multi-line clears (10 / 30 / 60 / 100, scaled by line length), combos, clean board.
@@ -50,7 +51,7 @@ every kind of player.
 4. **Tuning.** One "trouble" cut-off per board-size group, chosen by simulation under guardrails (no more endless
    games, bounded game length, level order); harder levels get longer cooldowns (10 / 15 / 20 moves).
 
-8×8, fresh simulated games, without → with bombs:
+8×8, fresh simulated games, without → with bombs (measured before the difficulty targets below):
 
 | Level | Over within 20 moves | Median moves | Median score |
 |---|---|---|---|
@@ -61,6 +62,24 @@ every kind of player.
 Simulation caught several problems before launch (a model trained on one board size made big boards endless; a
 per-level threshold made normal easier than easy for strong players; the simulator and the page asked at different
 moments). Full write-up: [`tools/blocks-bomb/README.md`](tools/blocks-bomb/README.md).
+
+## Difficulty targets
+
+Each level is aimed at a score distribution on 8×8, with the scoring unchanged: only the dealing is tuned. The knobs
+in `DEAL_TUNING` (engine) are, per level: how often a deal is the best of 4 candidate hands, how heavily big pieces
+are weighted, and an opening that starts generous (every piece fits, few big pieces) and fades to the level's own
+dealing. A grid search over the knobs (`tools/blocks-bomb/tune-difficulty.mjs`, bomb model in the loop, mixed-skill
+players) minimises the squared log error of the quantiles. Fresh seeds, 1,000 games per level (target in brackets):
+
+| Level | p25 | p50 | p75 | p95 | Median moves |
+|---|---|---|---|---|---|
+| Easy | 1,091 (1,000) | 2,149 (2,000) | 4,714 (5,000) | 11,794 (10,000) | 233 |
+| Normal | 599 (500) | 1,088 (1,000) | 2,304 (2,500) | 6,138 (5,000) | 123 |
+| Hard | 242 (250) | 493 (500) | 1,077 (1,000) | 3,083 (2,500) | 50 |
+
+Hard has no opening: its targets imply about half of hard games end within 50 moves. Retraining the bomb model on
+the new dealing moved the result away from the targets, so the model kept in the loop during tuning is the one that
+ships.
 
 ## Code
 
@@ -92,6 +111,7 @@ npm run bomb:gen -- data.json 1000 tools/blocks-bomb/sample.json   # determinist
 npm run bomb:train -- data.json tools/blocks-bomb/model.json
 npm run bomb:tune -- tools/blocks-bomb/model.json 400
 SIZE=8x8 npm run bomb:eval -- tools/blocks-bomb/model.json 600
+npm run difficulty -- eval 1000      # score quantiles per level vs targets; `search 300` re-tunes DEAL_TUNING
 ```
 
 Pages built with [Astro](https://astro.build); the game engine, the simulator and the training pipeline are

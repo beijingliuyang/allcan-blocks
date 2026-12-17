@@ -1,6 +1,6 @@
 // Shared simulation pieces for the bomb model: seeded RNG, a simulated player, game state and 10-step rollouts.
 import {
-  newBoard, canPlace, place, dealFor, isGameOver, scoreMove, smash, blast, filledCount, BOMB_CAP,
+  newBoard, canPlace, place, dealFor, isGameOver, scoreMove, smash, blast, filledCount, BOMB_CAP, boardQuality,
 } from "../../src/lib/blocks/engine.js";
 
 export function rng(seed) {             // mulberry32
@@ -10,23 +10,12 @@ export function rng(seed) {             // mulberry32
 const cloneBoard = (b) => ({ rows: b.rows, cols: b.cols, cells: new Uint8Array(b.cells) });
 const spots = (b, s) => { const o = []; for (let r = 0; r + s.h <= b.rows; r++) for (let c = 0; c + s.w <= b.cols; c++) if (canPlace(b, s, r, c)) o.push([r, c]); return o; };
 
-// Board quality for the player: fewer enclosed holes, a smoother board, fewer filled cells.
-function quality(b) {
-  let holes = 0, rough = 0;
-  const C = b.cols, R = b.rows, v = b.cells;
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    const f = v[r * C + c];
-    if (!f && (r === 0 || v[(r - 1) * C + c]) && (r === R - 1 || v[(r + 1) * C + c]) && (c === 0 || v[r * C + c - 1]) && (c === C - 1 || v[r * C + c + 1])) holes++;
-    if (c + 1 < C && !!f !== !!v[r * C + c + 1]) rough++;
-    if (r + 1 < R && !!f !== !!v[(r + 1) * C + c]) rough++;
-  }
-  return -6 * holes - rough - 0.5 * filledCount(b);
-}
+const quality = boardQuality;   // shared with the engine's "helpful deal" judge
 
 /** Game state. `eps` is the player's chance of a random (careless) move instead of the best-looking one. */
 export function newGame(level, rows, cols, rand, eps) {
   const g = { level, board: newBoard(rows, cols), hand: null, hadTool: false, score: 0, streak: 0, bombs: 0, steps: 0, sinceBomb: 99, dead: false, eps };
-  g.hand = dealFor(g.board, level, rand);
+  g.hand = dealFor(g.board, level, rand, false, 0);
   g.hadTool = g.hand.some((p) => p && p.tool);
   return g;
 }
@@ -37,7 +26,7 @@ export function cloneGame(g) { return { ...g, board: cloneBoard(g.board), hand: 
 // the hand is empty), so the state seen by the bomb model matches what the page sees.
 function settle(g, rand) {
   if (filledCount(g.board) === 0) g.hand = g.hand.map((p) => (p && p.tool ? null : p));
-  if (g.hand.every((p) => !p)) { g.hand = dealFor(g.board, g.level, rand, g.hadTool); g.hadTool = g.hand.some((p) => p && p.tool); }
+  if (g.hand.every((p) => !p)) { g.hand = dealFor(g.board, g.level, rand, g.hadTool, g.steps); g.hadTool = g.hand.some((p) => p && p.tool); }
 }
 export function step(g, rand) {
   act(g, rand);

@@ -156,11 +156,75 @@ export function scoreMove(board, result, streak) {
 // hard:   like normal (at least one fits, so a deal is never dead on arrival), but the 3×3, 2×3 and 5-long pieces
 //         are dealt more often.
 export const DIFFICULTIES = ["easy", "normal", "hard"];
-const HARD_WEIGHT = { dot: 1, sq3: 3, i5h: 3, i5v: 3, big1: 3, big2: 3, big3: 3, big4: 3, rect23: 3, rect32: 3 };
 const RETRIES = 20;
 
+// ---------- deal tuning: an easy opening, "helpful" deals, and per-level piece mix ----------
+// opening:   per level, for the first `openingFull` steps every deal gets full help (the easy guarantee, few big
+//            pieces, mostly helpful deals); the help fades out linearly by step `openingEnd`.
+// helpful:   with this probability a round is the best of `candidates` random deals, judged by how well the pieces
+//            fit the board (lines they can clear, holes they leave), instead of a plain random deal.
+// bigScale:  weight multiplier for big pieces (5+ cells: 5-long bars, 3×3, 2×3, the big L's).
+// Values are set by tools/blocks-bomb/tune-difficulty.mjs to target score quantiles per level.
+export let DEAL_TUNING = {
+  opening: { bigScale: 0.25, helpful: 0.9 },
+  level: {
+    easy: { helpful: 0.3, bigScale: 0.6, openingFull: 70, openingEnd: 140 },
+    normal: { helpful: 0, bigScale: 0.3, openingFull: 30, openingEnd: 60 },
+    hard: { helpful: 0.45, bigScale: 3, openingFull: 0, openingEnd: 0 },
+  },
+  candidates: 4,
+};
+export const setDealTuning = (t) => { DEAL_TUNING = t; };
+
+/** How much opening help a deal gets at this step on this level: 1 up to `openingFull`, fading to 0 at
+ *  `openingEnd` (0 if steps is unknown). */
+export function openingHelp(steps, difficulty = "normal", t = DEAL_TUNING) {
+  if (steps == null) return 0;
+  const lv = t.level[difficulty] || t.level.normal, full = lv.openingFull, end = lv.openingEnd;
+  if (end <= 0) return 0;
+  return steps <= full ? 1 : steps >= end ? 0 : (end - steps) / Math.max(1, end - full);
+}
+const isBig = (s) => s.cells.length >= 5;
+const lerp = (a, b, h) => a + (b - a) * h;
+
+/** Board quality: fewer enclosed holes, a smoother board, fewer filled cells (higher is better). */
+export function boardQuality(b) {
+  let holes = 0, rough = 0, filled = 0;
+  const C = b.cols, R = b.rows, v = b.cells;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const f = v[r * C + c];
+    if (f) filled++;
+    else if ((r === 0 || v[(r - 1) * C + c]) && (r === R - 1 || v[(r + 1) * C + c]) && (c === 0 || v[r * C + c - 1]) && (c === C - 1 || v[r * C + c + 1])) holes++;
+    if (c + 1 < C && !!f !== !!v[r * C + c + 1]) rough++;
+    if (r + 1 < R && !!f !== !!v[(r + 1) * C + c]) rough++;
+  }
+  return -6 * holes - rough - 0.5 * filled;
+}
+
+/** How well a set of pieces fits the board: place them one by one, each where it clears most / leaves the board
+ *  tidiest; +40 per line cleared, −200 per piece that doesn't fit, plus the final board quality. */
+export function dealFit(board, pieces) {
+  let b = { rows: board.rows, cols: board.cols, cells: new Uint8Array(board.cells) }, total = 0;
+  for (const p of pieces) {
+    if (!p || p.tool) continue;
+    let best = null, bestVal = -Infinity;
+    for (let r = 0; r + p.shape.h <= b.rows; r++) for (let c = 0; c + p.shape.w <= b.cols; c++) {
+      if (!canPlace(b, p.shape, r, c)) continue;
+      const nb = { rows: b.rows, cols: b.cols, cells: new Uint8Array(b.cells) };
+      const res = place(nb, p.shape, r, c, 1);
+      const val = 40 * (res.cleared.rows.length + res.cleared.cols.length) + boardQuality(nb);
+      if (val > bestVal) { bestVal = val; best = nb; }
+    }
+    if (!best) { total -= 200; continue; }
+    total += bestVal - boardQuality(best);   // the line bonus; quality is counted once, at the end
+    b = best;
+  }
+  return total + boardQuality(b);
+}
+
+/** n random pieces from `pool`; `weight` is a function of the shape, or a { shapeId: weight } table (default 2). */
 function dealFrom(pool, weight, n, rand) {
-  const w = (s) => weight[s.id] ?? 2;
+  const w = typeof weight === "function" ? weight : (s) => weight[s.id] ?? 2;
   const total = pool.reduce((a, s) => a + w(s), 0);
   const out = [];
   for (let k = 0; k < n; k++) {
@@ -199,23 +263,35 @@ export function allPlaceable(board, pieces, budget = 40000) {
 /** Deal three candidates for a difficulty: three pieces, or sometimes two pieces and a hammer (never two hammer
  *  rounds in a row: pass whether the previous round had one). The guarantees apply to the pieces alone, so a hammer
  *  is always extra help. */
-export function dealFor(board, difficulty = "normal", rand = Math.random, prevHadTool = false) {
+export function dealFor(board, difficulty = "normal", rand = Math.random, prevHadTool = false, steps = undefined, t = DEAL_TUNING) {
   let tool = null;
   if (!prevHadTool && filledCount(board) >= HAMMER_MIN_FILLED) {
     if (rand() < (HAMMER_CHANCE[difficulty] ?? 0)) tool = makeHammer();
   }
-  if (!tool) return dealPieces(board, difficulty, 3, rand);
-  const out = dealPieces(board, difficulty, 2, rand);
-  out.splice(Math.floor(rand() * 3), 0, tool);
+  const h = openingHelp(steps, difficulty, t), lv = t.level[difficulty] || t.level.normal;
+  const opts = {
+    easyGuarantee: difficulty === "easy" || rand() < h,
+    bigScale: lerp(lv.bigScale, t.opening.bigScale, h),
+  };
+  const n = tool ? 2 : 3;
+  let out = dealPieces(board, n, rand, opts);
+  if (rand() < lerp(lv.helpful, t.opening.helpful, h)) {
+    let bestFit = dealFit(board, out);
+    for (let k = 1; k < t.candidates; k++) {
+      const alt = dealPieces(board, n, rand, opts), fit = dealFit(board, alt);
+      if (fit > bestFit) { bestFit = fit; out = alt; }
+    }
+  }
+  if (tool) out.splice(Math.floor(rand() * 3), 0, tool);
   return out;
 }
 
-function dealPieces(board, difficulty, n, rand) {
+function dealPieces(board, n, rand, opts) {
   const pool = shapesFor(board);
-  const good = difficulty === "easy"
+  const good = opts.easyGuarantee
     ? (ps) => allPlaceable(board, ps)
     : (ps) => ps.some((p) => anyPlacement(board, p.shape));
-  const weight = difficulty === "hard" ? HARD_WEIGHT : WEIGHT;
+  const weight = (s) => (WEIGHT[s.id] ?? 2) * (isBig(s) ? opts.bigScale : 1);
   let last = null;
   for (let k = 0; k < RETRIES; k++) { last = dealFrom(pool, weight, n, rand); if (good(last)) return last; }
   for (const maxCells of [4, 3, 2, 1]) {

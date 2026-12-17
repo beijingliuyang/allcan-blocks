@@ -13,7 +13,8 @@
     "bomb:gen": "node tools/blocks-bomb/gen.mjs",
     "bomb:train": "node tools/blocks-bomb/train.mjs",
     "bomb:tune": "node tools/blocks-bomb/tune.mjs",
-    "bomb:eval": "node tools/blocks-bomb/eval.mjs"
+    "bomb:eval": "node tools/blocks-bomb/eval.mjs",
+    "difficulty": "node tools/blocks-bomb/tune-difficulty.mjs"
   },
   "dependencies": {
     "astro": "^5.18.2"
